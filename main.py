@@ -1,0 +1,152 @@
+"""FOOTIQ Ball Engine API: football-specific YOLO detection + Kalman tracking."""
+import os
+import uuid
+from pathlib import Path
+from fastapi import FastAPI, UploadFile, File, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+import cv2
+from .detector import FootballDetector
+from .tracker import BallTracker
+
+app = FastAPI(title='FOOTIQ Ball Engine', version='0.2.0')
+origins = [x.strip() for x in os.getenv('CORS_ORIGINS', '*').split(',') if x.strip()]
+app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=False,
+                   allow_methods=['*'], allow_headers=['*'])
+MAX_BYTES = int(os.getenv('MAX_UPLOAD_MB', '200')) * 1024 * 1024
+OUTPUTS = Path(os.getenv('OUTPUT_DIR', '/tmp/footiq-ball-results'))
+OUTPUTS.mkdir(parents=True, exist_ok=True)
+_DETECTOR = None
+
+
+def get_detector():
+    global _DETECTOR
+    if _DETECTOR is None:
+        _DETECTOR = FootballDetector()
+    return _DETECTOR
+
+
+@app.get('/health')
+def health():
+    model_path = Path(os.getenv('FOOTBALL_MODEL_PATH', 'models/football-yolo11n.pt'))
+    return {'status': 'ready' if model_path.is_file() else 'model_missing',
+            'model_configured': model_path.is_file(),
+            'detector': 'football-specific YOLO11',
+            'tracker': 'Kalman constant-velocity + gated detection association',
+            'state': ['centre_x_px', 'centre_y_px', 'velocity_x_px_s', 'velocity_y_px_s'],
+            'prediction_max_age_frames': 12,
+            'observed_history_excludes_predictions': True,
+            'note': 'A fine-tuned football checkpoint is required; generic COCO weights are not substituted.'}
+
+
+@app.post('/api/track')
+def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, ge=0.0, le=1.0)):
+    if not video.filename or Path(video.filename).suffix.lower() not in {'.mp4', '.mov', '.avi', '.mkv', '.webm'}:
+        raise HTTPException(400, 'Upload an MP4, MOV, AVI, MKV or WebM video.')
+    data = video.file.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise HTTPException(413, f'Video exceeds {MAX_BYTES // (1024 * 1024)} MB limit.')
+    if not data:
+        raise HTTPException(400, 'The uploaded video is empty.')
+
+    job = uuid.uuid4().hex
+    src = OUTPUTS / f'{job}{Path(video.filename).suffix.lower()}'
+    dst = OUTPUTS / f'{job}-annotated.mp4'
+    src.write_bytes(data)
+    cap = cv2.VideoCapture(str(src))
+    if not cap.isOpened():
+        src.unlink(missing_ok=True)
+        raise HTTPException(400, 'OpenCV could not read this video.')
+    fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
+    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    if width <= 0 or height <= 0:
+        cap.release(); src.unlink(missing_ok=True)
+        raise HTTPException(400, 'Video dimensions could not be read.')
+    try:
+        detector = get_detector()
+    except Exception as exc:
+        cap.release(); src.unlink(missing_ok=True)
+        raise HTTPException(503, str(exc))
+
+    tracker = BallTracker(fps=fps, max_age=12, gate=16.0,
+                          min_confidence=max(0.05, confidence * 0.65))
+    writer = cv2.VideoWriter(str(dst), cv2.VideoWriter_fourcc(*'mp4v'), fps, (width, height))
+    if not writer.isOpened():
+        cap.release(); src.unlink(missing_ok=True); dst.unlink(missing_ok=True)
+        raise HTTPException(500, 'OpenCV could not initialise the annotated-video writer.')
+
+    idx = 0
+    actual_detection_count = 0
+    predicted_points = 0
+    try:
+        while True:
+            ok, frame = cap.read()
+            if not ok:
+                break
+            detections = detector.detect(frame, confidence)
+            rows = tracker.update(detections, idx)
+            for row in rows:
+                if row['status'] == 'detected':
+                    actual_detection_count += 1
+                    x1, y1, x2, y2 = map(int, row['bbox'])
+                    cv2.rectangle(frame, (x1, y1), (x2, y2), (40, 255, 20), 2)
+                    label = f"BALL ID {row['track_id']} | {row['confidence']:.2f}"
+                    cv2.putText(frame, label, (x1, max(20, y1 - 8)),
+                                cv2.FONT_HERSHEY_SIMPLEX, .52, (40, 255, 20), 2)
+                else:
+                    predicted_points += 1
+                    px, py = round(row['smooth_x']), round(row['smooth_y'])
+                    if 0 <= px < width and 0 <= py < height:
+                        cv2.drawMarker(frame, (px, py), (0, 190, 255),
+                                       cv2.MARKER_CROSS, 18, 2)
+                        cv2.putText(frame, f"PREDICTED ID {row['track_id']} | gap {row['missed_frames']}",
+                                    (min(width - 5, px + 8), max(15, py - 8)),
+                                    cv2.FONT_HERSHEY_SIMPLEX, .42, (0, 190, 255), 1)
+            # Green trajectory contains observed YOLO detections only.
+            for tid, hist in tracker.history.items():
+                recent = hist[-40:]
+                for a, b in zip(recent, recent[1:]):
+                    cv2.line(frame, (round(a['x']), round(a['y'])),
+                             (round(b['x']), round(b['y'])), (40, 255, 20), 2)
+            writer.write(frame)
+            idx += 1
+    finally:
+        cap.release()
+        writer.release()
+        src.unlink(missing_ok=True)
+
+    if idx == 0:
+        dst.unlink(missing_ok=True)
+        raise HTTPException(400, 'No readable video frames were found.')
+
+    tracks = []
+    for tid, hist in tracker.history.items():
+        if not hist:
+            continue
+        speeds = [float(point.get('kalman_speed_px_s', 0.0)) for point in hist]
+        tracks.append({'track_id': tid, 'detections': hist,
+                       'mean_kalman_speed_px_s': round(sum(speeds) / len(speeds), 2),
+                       'peak_kalman_speed_px_s': round(max(speeds), 2),
+                       'observed_detection_count': len(hist),
+                       'first_frame': hist[0]['frame'],
+                       'last_frame': hist[-1]['frame']})
+    return {'job_id': job, 'frames_processed': idx, 'fps': float(fps),
+            'width': width, 'height': height,
+            'detection_count': actual_detection_count,
+            'predicted_points': predicted_points,
+            'prediction_is_not_detection': True,
+            'velocity_units': 'pixels_per_second',
+            'distance_and_real_world_speed_available': False,
+            'tracks': tracks,
+            'annotated_video_url': f'/api/result/{job}'}
+
+
+@app.get('/api/result/{job_id}')
+def result(job_id: str):
+    if not job_id.isalnum():
+        raise HTTPException(400, 'Invalid job ID.')
+    path = OUTPUTS / f'{job_id}-annotated.mp4'
+    if not path.is_file():
+        raise HTTPException(404, 'Annotated video expired or not found.')
+    return FileResponse(path, media_type='video/mp4', filename='footiq-kalman-ball-tracking.mp4')
