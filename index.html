@@ -322,7 +322,44 @@ window.FOOTIQ_BALL_API=window.FOOTIQ_BALL_API||(location.hostname.endsWith('.onr
 function setBeBase(value){const v=(value||'').trim().replace(/\/$/,'');window.FOOTIQ_BALL_API=v;try{if(v)localStorage.setItem('FOOTIQ_BALL_API',v);else localStorage.removeItem('FOOTIQ_BALL_API')}catch(e){}return v}
 function beBase(){let saved='';try{saved=localStorage.getItem('FOOTIQ_BALL_API')||''}catch(e){}return ($('#be-url')?.value||window.FOOTIQ_BALL_API||saved||'').trim().replace(/\/$/,'')}
 async function beHealth(){const out=$('#be-health'),base=beBase();if(!base){out.textContent='Enter the backend URL first.';return}out.textContent='Checking…';try{const r=await fetch(base+'/health');const j=await r.json();out.textContent=j.status==='ready'?'Engine online · football model checkpoint detected.':`Backend online, but model is not ready (${j.status}). Add a fine-tuned football YOLO11 checkpoint.`;out.className=j.status==='ready'?'ok sm':'bad sm'}catch(e){out.textContent='Could not reach engine: '+e.message;out.className='bad sm'}}
-async function beRun(){const f=$('#be-file')?.files?.[0],base=beBase(),st=$('#be-status'),btn=$('#be-run'),res=$('#be-results');if(!base){st.textContent='Enter your deployed backend URL first.';return}if(!f){st.textContent='Choose a football video first.';return}if(f.size>200*1024*1024){st.textContent='This test build accepts videos up to 200 MB.';return}btn.disabled=true;res.innerHTML='';st.textContent='Uploading video and running football YOLO11 detection + Kalman prediction and association…';try{const fd=new FormData();fd.append('video',f);const conf=$('#be-conf').value;const r=await fetch(base+'/api/track?confidence='+encodeURIComponent(conf),{method:'POST',body:fd});const j=await r.json();if(!r.ok)throw new Error(j.detail||'Analysis failed');const actual=j.detection_count??(j.tracks||[]).reduce((n,t)=>n+t.detections.length,0),pred=j.predicted_points||0;st.textContent=`Finished processing ${j.frames_processed} frames at ${Number(j.fps).toFixed(1)} FPS. Actual detections: ${actual}. Short-term predicted points: ${pred}.`;res.innerHTML=`<div class="card"><div class="row sp"><b>Annotated video</b><span class="tag">${j.width} × ${j.height}</span></div><video controls playsinline style="position:relative;inset:auto;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#000" src="${esc(base)}${esc(j.annotated_video_url)}"></video><div class="grid"><div><div class="m sm">Frames processed</div><b>${j.frames_processed}</b></div><div><div class="m sm">Actual detections</div><b>${actual}</b></div><div><div class="m sm">Tracks</div><b>${(j.tracks||[]).length}</b></div><div><div class="m sm">Predicted points</div><b>${pred}</b></div></div></div>`+(j.tracks||[]).map(t=>`<div class="card"><b>Track ${t.track_id}</b><div class="m sm">${t.detections.length} actual centre detections</div><div class="m sm">First: frame ${t.detections[0]?.frame??'–'} · Last: frame ${t.detections[t.detections.length-1]?.frame??'–'}</div><div class="m sm">Kalman mean speed: ${Number(t.mean_kalman_speed_px_s||0).toFixed(1)} px/s · Peak: ${Number(t.peak_kalman_speed_px_s||0).toFixed(1)} px/s. Pixel speed is not real-world ball speed.</div><details><summary>View actual centre coordinates</summary><div style="max-height:180px;overflow:auto;font-size:.75rem">${t.detections.map(p=>`Frame ${p.frame}: (${p.x.toFixed(1)}, ${p.y.toFixed(1)})`).join('<br>')}</div></details></div>`).join('');}catch(e){st.textContent='Analysis failed: '+e.message;st.className='bad sm'}finally{btn.disabled=false}}
-
+function beUpload(file,url,onProgress){
+  return new Promise((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();
+    xhr.open('POST',url,true);
+    xhr.timeout=180000;
+    xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(Math.round(e.loaded/e.total*100));};
+    xhr.onload=()=>{
+      let data={};try{data=JSON.parse(xhr.responseText||'{}')}catch(e){}
+      if(xhr.status>=200&&xhr.status<300)resolve(data);
+      else reject(new Error(data.detail||('Server returned HTTP '+xhr.status+(xhr.responseText?' · '+xhr.responseText.slice(0,180):''))));
+    };
+    xhr.onerror=()=>reject(new Error('Network error: the browser could not complete the connection to Render. Check the backend URL and connection.'));
+    xhr.ontimeout=()=>reject(new Error('Timed out after 3 minutes. Render may be waking up or the analysis may be taking too long.'));
+    xhr.onabort=()=>reject(new Error('Upload was cancelled.'));
+    const fd=new FormData();fd.append('video',file,file.name||'footiq-test.webm');
+    xhr.send(fd);
+  });
+}
+async function beRun(){
+  const f=$('#be-file')?.files?.[0],base=beBase(),st=$('#be-status'),btn=$('#be-run'),res=$('#be-results');
+  if(!base){st.textContent='Enter the backend URL first.';return}
+  if(!/^https:\/\//i.test(base)){st.textContent='Backend URL must start with https://';st.className='bad sm';return}
+  if(!f){st.textContent='Choose a football video first.';return}
+  if(f.size>200*1024*1024){st.textContent='This test build accepts videos up to 200 MB.';return}
+  btn.disabled=true;res.innerHTML='';st.className='m sm';
+  st.textContent='Preparing upload…';
+  try{
+    const conf=$('#be-conf').value;
+    const j=await beUpload(f,base+'/api/track?confidence='+encodeURIComponent(conf)+'&include_video=false',pct=>{
+      st.textContent='Uploading video to Render… '+pct+'%';
+    });
+    st.textContent='Upload complete. YOLO is analysing '+(j.frames_processed??'')+' video frames…';
+    const actual=j.detection_count??(j.tracks||[]).reduce((n,t)=>n+t.detections.length,0),pred=j.predicted_points||0;
+    st.textContent='Finished: '+j.frames_processed+' frames processed at '+Number(j.fps).toFixed(1)+' FPS. Actual detections: '+actual+'. Predicted points: '+pred+'.';
+    st.className='ok sm';
+    res.innerHTML='<div class="card"><b>YOLO analysis results</b><div class="grid"><div><div class="m sm">Frames processed</div><b>'+j.frames_processed+'</b></div><div><div class="m sm">YOLO detection frames</div><b>'+j.detection_frames+'</b></div><div><div class="m sm">Actual detections</div><b>'+actual+'</b></div><div><div class="m sm">Predicted points</div><b>'+pred+'</b></div><div><div class="m sm">Tracks</div><b>'+(j.tracks||[]).length+'</b></div><div><div class="m sm">Video duration</div><b>'+Number(j.video_duration_seconds||0).toFixed(1)+' sec</b></div></div><p class="m sm">This fast test skips annotated-video rendering. Actual detections are separate from Kalman predictions.</p></div>'+(j.tracks||[]).map(t=>'<div class="card"><b>Track '+t.track_id+'</b><div class="m sm">'+t.detections.length+' observed detections</div><div class="m sm">Mean Kalman speed: '+Number(t.mean_kalman_speed_px_s||0).toFixed(1)+' px/s</div></div>').join('');
+  }catch(e){st.textContent='Analysis failed: '+(e.message||'Unknown error');st.className='bad sm';}
+  finally{btn.disabled=false;}
+}
 go('home');if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
