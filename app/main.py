@@ -79,6 +79,8 @@ def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, g
         raise HTTPException(500, 'OpenCV could not initialise the annotated-video writer.')
 
     idx = 0
+    detection_stride = max(1, int(os.getenv('FOOTBALL_DETECT_EVERY_N_FRAMES', '2')))
+    detection_frames = 0
     actual_detection_count = 0
     predicted_points = 0
     try:
@@ -86,7 +88,12 @@ def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, g
             ok, frame = cap.read()
             if not ok:
                 break
-            detections = detector.detect(frame, confidence)
+            # Run the expensive detector on sampled frames; advance Kalman on every frame.
+            if idx % detection_stride == 0:
+                detections = detector.detect(frame, confidence)
+                detection_frames += 1
+            else:
+                detections = []
             rows = tracker.update(detections, idx)
             for row in rows:
                 if row['status'] == 'detected':
@@ -135,6 +142,8 @@ def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, g
                        'last_frame': hist[-1]['frame']})
     return {'job_id': job, 'frames_processed': idx, 'fps': float(fps),
             'width': width, 'height': height,
+            'detection_frames': detection_frames,
+            'detection_stride': detection_stride,
             'detection_count': actual_detection_count,
             'predicted_points': predicted_points,
             'prediction_is_not_detection': True,
