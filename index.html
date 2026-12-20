@@ -214,8 +214,8 @@ x.strokeStyle='#39ff14';x.lineWidth=4;[[11,12],[11,23],[12,24],[23,24],[23,25],[
 if(R.on)R.fr.push({t:performance.now(),x:L.map(p=>p.x),y:L.map(p=>p.y),v:L.map(p=>p.visibility),ar:v.videoWidth/v.videoHeight})}
 async function start(id){const st=$('#st'),b=$('#go');if(R.run)return;R.run=true;st.textContent='Starting camera and loading the pose model…';b.disabled=true;
 try{const v=$('#v');R.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:$('#cam').value},width:640,height:480},audio:false});v.srcObject=R.stream;await v.play();setAR(v);
-if(!R.pose){R.pose=new Pose({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/'+f});R.pose.setOptions({modelComplexity:1,smoothLandmarks:true,minDetectionConfidence:.5,minTrackingConfidence:.5});R.pose.onResults(onRes)}
-(async()=>{while(R.run){try{await R.pose.send({image:v})}catch(e){}await new Promise(r=>requestAnimationFrame(r))}})();
+if(!R.pose){R.pose=new Pose({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/'+f});R.pose.setOptions({modelComplexity:0,smoothLandmarks:true,minDetectionConfidence:.5,minTrackingConfidence:.5});R.pose.onResults(onRes)}
+(async()=>{let lastPoseAt=0;while(R.run){const now=performance.now();if(now-lastPoseAt>=66){lastPoseAt=now;try{await R.pose.send({image:v})}catch(e){}}await new Promise(r=>requestAnimationFrame(r))}})();
 for(let i=5;i>0;i--){$('#cd').textContent=i;st.textContent='Step back so your whole body is in frame…';await new Promise(r=>setTimeout(r,1000));if(!R.run)return}
 $('#cd').textContent='';R.fr=[];R.on=true;const ch=[];R.rec=new MediaRecorder(R.stream);R.rec.ondataavailable=e=>ch.push(e.data);const fin=new Promise(r=>R.rec.onstop=r);R.rec.start();
 b.disabled=false;b.textContent='STOP';b.onclick=()=>{try{R.rec.stop()}catch(e){}};
@@ -238,7 +238,7 @@ function finishRec(id,fr,sv,blob){const x=DR(id),c=C[x.c],a=analyse(fr,c.ps,c.tk
 const rec={id,sv,blob,rd:a.rd,coachStatus:'loading',coachResult:null,sessionId:null};T=rec;go('log',{id});requestCoachAnalysis(rec)}
 
 /* ============ ball tracking mode (colour + shape tracker in ball.js, runs on this device) ============ */
-const PW=480;window.CDN=5;
+const PW=320;window.CDN=5;
 V.ball=a=>{const x=DR(a.id),tg=x.c!=='dribbling';return`<button class="back" onclick="go('drill',{id:'${x.id}'})">‹ ${esc(x.n)}</button><h1 style="font-size:1.3rem">TRACK THE BALL</h1>
 <div class="card"><b>Setup</b><ol class="sm"><li>Use a brightly coloured ball (orange, yellow, pink) on a plain ground or wall. A white ball on a pale background cannot be tracked.</li><li>${x.c==='dribbling'?'Face the phone, 3 to 4 m away, whole body in frame, phone resting still.':'Rest the phone still behind you facing the target (this scores hit or miss), or beside the ball\'s path (this measures speed and distance).'}</li><li>Good light. Do not move the phone while recording.</li></ol></div>
 ${tg?`<label for="vw">Camera position</label><select id="vw"><option value="behind">Behind me, facing the target</option><option value="side">Beside the ball's path (side-on)</option></select>`:''}
@@ -249,7 +249,7 @@ async function bstart(id){const x=DR(id),st=$('#st');if(R.run)return;R.run=true;
  BS={on:true,id,x,tr:new Ball.Tracker(),stage:'ball',tgt:null,tp:[],pts:[],fr:[],rec:false,side:!!($('#vw')&&$('#vw').value==='side'),pose:x.c==='dribbling',img:null,ball0:null};
  try{const v=$('#v');R.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:640,height:480},audio:false});v.srcObject=R.stream;await v.play();setAR(v);
   const oc=document.createElement('canvas');oc.width=PW;oc.height=Math.round(PW*v.videoHeight/v.videoWidth);BS.oc=oc;
-  if(BS.pose&&!R.pose){R.pose=new Pose({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/'+f});R.pose.setOptions({modelComplexity:1,smoothLandmarks:true,minDetectionConfidence:.5,minTrackingConfidence:.5});R.pose.onResults(onRes)}
+  if(BS.pose&&!R.pose){R.pose=new Pose({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/'+f});R.pose.setOptions({modelComplexity:0,smoothLandmarks:true,minDetectionConfidence:.5,minTrackingConfidence:.5});R.pose.onResults(onRes)}
   $('#c').onclick=bTap;bui();bloop()}
  catch(e){R.run=false;BS.on=false;const g=$('#go');if(g)g.disabled=false;st.textContent='Could not start: '+e.message+'. Allow the camera and open the app over https or localhost.'}}
 function bui(){const st=$('#st'),bx=$('#bx');if(!bx)return;const g=BS.stage;
@@ -268,7 +268,7 @@ async function bloop(){const v=$('#v'),oc=BS.oc,ox=oc.getContext('2d',{willReadF
    if(me.pose){R.lastL=null;await R.pose.send({image:v})}
    if(me.rec){me.pts.push(Object.assign({t},o));if(me.pose)me.fr.push(bFrame(o))}
    bdraw(o)}catch(e){}
-  await new Promise(r=>requestAnimationFrame(r))}}
+  await new Promise(r=>setTimeout(r,80))}}
 function bdraw(o){const v=$('#v'),c=$('#c');if(!c||!v||!BS.oc)return;c.width=v.videoWidth;c.height=v.videoHeight;const x=c.getContext('2d'),k=c.width/BS.oc.width;x.lineWidth=3;
  if(BS.tgt){x.strokeStyle='#ffd400';x.strokeRect(BS.tgt.x0*k,BS.tgt.y0*k,(BS.tgt.x1-BS.tgt.x0)*k,(BS.tgt.y1-BS.tgt.y0)*k)}
  BS.tp.forEach(p=>{x.fillStyle='#ffd400';x.beginPath();x.arc(p[0]*k,p[1]*k,5,0,7);x.fill()});
