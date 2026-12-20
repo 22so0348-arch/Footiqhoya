@@ -1,6 +1,8 @@
 """"FOOTIQ Ball Engine API: football-specific YOLO detection + Kalman tracking."""
 import os
 import uuid
+import logging
+import time
 from pathlib import Path
 from fastapi import FastAPI, UploadFile, File, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -21,6 +23,21 @@ UPLOAD_CHUNK_BYTES = 1024 * 1024
 OUTPUTS = Path(os.getenv('OUTPUT_DIR', '/tmp/footiq-ball-results'))
 OUTPUTS.mkdir(parents=True, exist_ok=True)
 _DETECTOR = None
+logger = logging.getLogger('footiq.api')
+
+
+@app.middleware('http')
+async def request_diagnostics(request, call_next):
+    started = time.perf_counter()
+    path = request.url.path
+    logger.info('request_started method=%s path=%s content_length=%s', request.method, path, request.headers.get('content-length', 'unknown'))
+    try:
+        response = await call_next(request)
+        logger.info('request_finished method=%s path=%s status=%s elapsed_seconds=%.2f', request.method, path, response.status_code, time.perf_counter() - started)
+        return response
+    except Exception:
+        logger.exception('request_crashed method=%s path=%s elapsed_seconds=%.2f', request.method, path, time.perf_counter() - started)
+        raise
 
 
 def get_detector():
@@ -35,6 +52,7 @@ def health():
     model_path = Path(os.getenv('FOOTBALL_MODEL_PATH', 'models/football-yolo11s.pt'))
     return {'status': 'ready' if model_path.is_file() else 'model_missing',
             'model_configured': model_path.is_file(),
+            'detector_loaded': _DETECTOR is not None,
             'detector': 'football-specific YOLO11',
             'tracker': 'Kalman constant-velocity + gated detection association',
             'state': ['centre_x_px', 'centre_y_px', 'velocity_x_px_s', 'velocity_y_px_s'],
@@ -44,7 +62,9 @@ def health():
 
 
 @app.post('/api/track')
-def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, ge=0.0, le=1.0), include_video: bool = Query(True)):
+def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, ge=0.0, le=1.0), include_video: bool = Query(False)):
+    request_started = time.perf_counter()
+    logger.info('track_upload_parsed filename=%s content_type=%s', video.filename, video.content_type)
     if not video.filename or Path(video.filename).suffix.lower() not in {'.mp4', '.mov', '.avi', '.mkv', '.webm'}:
         raise HTTPException(400, 'Upload an MP4, MOV, AVI, MKV or WebM video.')
 
@@ -74,6 +94,7 @@ def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, g
     finally:
         video.file.close()
 
+    logger.info('track_upload_saved bytes=%d upload_seconds=%.2f', total_bytes, time.perf_counter() - request_started)
     if total_bytes == 0:
         src.unlink(missing_ok=True)
         raise HTTPException(400, 'The uploaded video is empty.')
@@ -89,7 +110,9 @@ def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, g
         cap.release(); src.unlink(missing_ok=True)
         raise HTTPException(400, 'Video dimensions could not be read.')
     try:
+        model_started = time.perf_counter()
         detector = get_detector()
+        logger.info('track_detector_ready init_seconds=%.2f', time.perf_counter() - model_started)
     except Exception as exc:
         cap.release(); src.unlink(missing_ok=True)
         raise HTTPException(503, str(exc))
@@ -102,6 +125,7 @@ def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, g
         raise HTTPException(500, 'OpenCV could not initialise the annotated-video writer.')
 
     idx = 0
+    inference_started = time.perf_counter()
     detection_stride = max(1, int(os.getenv('FOOTBALL_DETECT_EVERY_N_FRAMES', '2')))
     detection_frames = 0
     actual_detection_count = 0
@@ -157,6 +181,7 @@ def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, g
             writer.release()
         src.unlink(missing_ok=True)
 
+    logger.info('track_inference_complete frames=%d detection_frames=%d detections=%d elapsed_seconds=%.2f', idx, detection_frames, actual_detection_count, time.perf_counter() - inference_started)
     if idx == 0:
         dst.unlink(missing_ok=True)
         raise HTTPException(400, 'No readable video frames were found.')
@@ -172,6 +197,7 @@ def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, g
                        'observed_detection_count': len(hist),
                        'first_frame': hist[0]['frame'],
                        'last_frame': hist[-1]['frame']})
+    logger.info('track_request_complete job=%s total_seconds=%.2f include_video=%s', job, time.perf_counter() - request_started, include_video)
     return {'job_id': job, 'frames_processed': idx, 'fps': float(fps),
             'width': width, 'height': height,
             'detection_frames': detection_frames,
