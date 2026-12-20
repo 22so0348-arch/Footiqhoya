@@ -11,8 +11,11 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import os
 import tempfile
+import time
+import uuid
 from typing import Any
 
 import cv2
@@ -22,7 +25,8 @@ from starlette.concurrency import run_in_threadpool
 
 router = APIRouter(prefix="/api/coach", tags=["FOOTIQ AI Coach"])
 MAX_VIDEO_BYTES = 60 * 1024 * 1024
-MAX_FRAMES = 8
+MAX_FRAMES = 6
+logger = logging.getLogger("footiq.coach")
 
 
 def _sample_video(path: str) -> tuple[list[tuple[float, str]], dict[str, Any]]:
@@ -41,16 +45,17 @@ def _sample_video(path: str) -> tuple[list[tuple[float, str]], dict[str, Any]]:
     count = min(MAX_FRAMES, total)
     indices = sorted(set(round(i * (total - 1) / max(count - 1, 1)) for i in range(count)))
     frames: list[tuple[float, str]] = []
+    sample_started = time.perf_counter()
     for idx in indices:
         cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
         ok, frame = cap.read()
         if not ok or frame is None:
             continue
         h, w = frame.shape[:2]
-        scale = min(1.0, 960 / max(w, h))
+        scale = min(1.0, 768 / max(w, h))
         if scale < 1:
             frame = cv2.resize(frame, (int(w * scale), int(h * scale)))
-        success, encoded = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 82])
+        success, encoded = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 76])
         if not success:
             continue
         timestamp = idx / fps if fps > 0 else 0.0
@@ -59,7 +64,7 @@ def _sample_video(path: str) -> tuple[list[tuple[float, str]], dict[str, Any]]:
     cap.release()
     if len(frames) < 2:
         raise ValueError("Not enough clear frames could be extracted from this video.")
-    return frames, {"fps": round(fps, 2) if fps else None, "frame_count": total, "duration_seconds": round(duration, 2) if duration else None}
+    return frames, {"fps": round(fps, 2) if fps else None, "frame_count": total, "duration_seconds": round(duration, 2) if duration else None, "sampling_seconds": round(time.perf_counter() - sample_started, 3)}
 
 
 def _normalise_payload(raw: str) -> dict[str, Any]:
@@ -89,7 +94,7 @@ def _analyse(frames: list[tuple[float, str]], context: dict[str, Any]) -> dict[s
     api_key = os.getenv("OPENAI_API_KEY")
     if not api_key:
         raise RuntimeError("OPENAI_API_KEY is not configured on the Render service.")
-    client = OpenAI(api_key=api_key)
+    client = OpenAI(api_key=api_key, timeout=55.0, max_retries=1)
     model = os.getenv("FOOTIQ_VISION_MODEL", "gpt-6.1-terra")
     content: list[dict[str, Any]] = [{
         "type": "input_text",
@@ -112,13 +117,17 @@ def _analyse(frames: list[tuple[float, str]], context: dict[str, Any]) -> dict[s
     }]
     for timestamp, image_url in frames:
         content.append({"type": "input_text", "text": f"Video frame at approximately {timestamp:.2f} seconds:"})
-        content.append({"type": "input_image", "image_url": image_url, "detail": "high"})
-    response = client.responses.create(model=model, input=[{"role": "user", "content": content}], max_output_tokens=1100)
+        content.append({"type": "input_image", "image_url": image_url, "detail": "low"})
+    started = time.perf_counter()
+    response = client.responses.create(model=model, input=[{"role": "user", "content": content}], max_output_tokens=850)
+    logger.info("AI provider completed model=%s frames=%d inference_seconds=%.2f", model, len(frames), time.perf_counter() - started)
     return _normalise_payload(response.output_text)
 
 
 @router.post("/analyse")
 async def analyse_technique(video: UploadFile = File(...), context: str = Form("{}")):
+    request_id = uuid.uuid4().hex[:10]
+    request_started = time.perf_counter()
     suffix = ".mp4" if "mp4" in (video.content_type or "") else ".webm"
     raw = await video.read(MAX_VIDEO_BYTES + 1)
     if not raw:
@@ -140,14 +149,17 @@ async def analyse_technique(video: UploadFile = File(...), context: str = Form("
         frames, video_info = await run_in_threadpool(_sample_video, temp_path)
         ctx["video_info"] = video_info
         result = await run_in_threadpool(_analyse, frames, ctx)
+        logger.info("AI coach request complete id=%s upload_mb=%.2f frames=%d sampling_seconds=%.2f total_seconds=%.2f", request_id, len(raw) / (1024 * 1024), len(frames), video_info.get("sampling_seconds", 0), time.perf_counter() - request_started)
+        result["diagnostics"] = {"frames_reviewed": len(frames), "sampling_seconds": video_info.get("sampling_seconds"), "total_seconds": round(time.perf_counter() - request_started, 2)}
         return result
     except ValueError as exc:
         raise HTTPException(422, str(exc))
     except RuntimeError as exc:
         raise HTTPException(503, str(exc))
     except Exception as exc:
-        # Do not expose provider internals, keys, or stack traces to the client.
-        raise HTTPException(502, "FOOTIQ AI Coach could not complete this analysis. Please try again.")
+        # Keep provider details in server logs, never in the browser response.
+        logger.exception("AI coach request failed id=%s elapsed_seconds=%.2f error_type=%s", request_id, time.perf_counter() - request_started, type(exc).__name__)
+        raise HTTPException(502, f"FOOTIQ AI Coach could not complete this analysis. Reference: {request_id}.")
     finally:
         if temp_path and os.path.exists(temp_path):
             os.remove(temp_path)
