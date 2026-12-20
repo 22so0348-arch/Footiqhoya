@@ -5,7 +5,7 @@ Mount in the existing FastAPI app with:
     app.include_router(coach_router)
 
 Required Render environment variable: OPENAI_API_KEY
-Optional: FOOTIQ_VISION_MODEL (defaults to gpt-6.3-astra)
+Optional: FOOTIQ_VISION_MODEL (defaults to gpt-6.1-terra)
 """
 from __future__ import annotations
 
@@ -90,7 +90,7 @@ def _analyse(frames: list[tuple[float, str]], context: dict[str, Any]) -> dict[s
     if not api_key:
         raise RuntimeError("OPENAI_API_KEY is not configured on the Render service.")
     client = OpenAI(api_key=api_key)
-    model = os.getenv("FOOTIQ_VISION_MODEL", "gpt-6.3-astra")
+    model = os.getenv("FOOTIQ_VISION_MODEL", "gpt-6.1-terra")
     content: list[dict[str, Any]] = [{
         "type": "input_text",
         "text": (
