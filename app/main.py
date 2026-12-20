@@ -43,7 +43,7 @@ def health():
 
 
 @app.post('/api/track')
-def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, ge=0.0, le=1.0)):
+def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, ge=0.0, le=1.0), include_video: bool = Query(True)):
     if not video.filename or Path(video.filename).suffix.lower() not in {'.mp4', '.mov', '.avi', '.mkv', '.webm'}:
         raise HTTPException(400, 'Upload an MP4, MOV, AVI, MKV or WebM video.')
 
@@ -95,8 +95,8 @@ def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, g
 
     tracker = BallTracker(fps=fps, max_age=12, gate=16.0,
                           min_confidence=max(0.05, confidence * 0.65))
-    writer = cv2.VideoWriter(str(dst), cv2.VideoWriter_fourcc(*'mp4v'), fps, (width, height))
-    if not writer.isOpened():
+    writer = cv2.VideoWriter(str(dst), cv2.VideoWriter_fourcc(*'mp4v'), fps, (width, height)) if include_video else None
+    if writer is not None and not writer.isOpened():
         cap.release(); src.unlink(missing_ok=True); dst.unlink(missing_ok=True)
         raise HTTPException(500, 'OpenCV could not initialise the annotated-video writer.')
 
@@ -105,6 +105,7 @@ def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, g
     detection_frames = 0
     actual_detection_count = 0
     predicted_points = 0
+    frame_points = []
     try:
         while True:
             ok, frame = cap.read()
@@ -120,32 +121,39 @@ def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, g
                 if row['status'] == 'detected':
                     actual_detection_count += 1
                     x1, y1, x2, y2 = map(int, row['bbox'])
-                    cv2.rectangle(frame, (x1, y1), (x2, y2), (40, 255, 20), 2)
-                    label = f"BALL ID {row['track_id']} | {row['confidence']:.2f}"
-                    cv2.putText(frame, label, (x1, max(20, y1 - 8)),
-                                cv2.FONT_HERSHEY_SIMPLEX, .52, (40, 255, 20), 2)
+                    frame_points.append({'frame': idx, 'track_id': row['track_id'],
+                                         'x': row['x'], 'y': row['y'],
+                                         'bbox': row['bbox'], 'confidence': row['confidence']})
+                    if include_video:
+                        cv2.rectangle(frame, (x1, y1), (x2, y2), (40, 255, 20), 2)
+                        label = f"BALL ID {row['track_id']} | {row['confidence']:.2f}"
+                        cv2.putText(frame, label, (x1, max(20, y1 - 8)),
+                                    cv2.FONT_HERSHEY_SIMPLEX, .52, (40, 255, 20), 2)
                 else:
                     predicted_points += 1
-                    px, py = round(row['smooth_x']), round(row['smooth_y'])
-                    if 0 <= px < width and 0 <= py < height:
-                        cv2.drawMarker(frame, (px, py), (0, 190, 255),
-                                       cv2.MARKER_CROSS, 18, 2)
-                        cv2.putText(frame, f"PREDICTED ID {row['track_id']} | gap {row['missed_frames']}",
-                                    (min(width - 5, px + 8), max(15, py - 8)),
-                                    cv2.FONT_HERSHEY_SIMPLEX, .42, (0, 190, 255), 1)
-            for tid, hist in tracker.history.items():
-                recent = hist[-40:]
-                for a, b in zip(recent, recent[1:]):
-                    cv2.line(frame, (round(a['x']), round(a['y'])),
-                             (round(b['x']), round(b['y'])), (40, 255, 20), 2)
-            writer.write(frame)
+                    if include_video:
+                        px, py = round(row['smooth_x']), round(row['smooth_y'])
+                        if 0 <= px < width and 0 <= py < height:
+                            cv2.drawMarker(frame, (px, py), (0, 190, 255),
+                                           cv2.MARKER_CROSS, 18, 2)
+                            cv2.putText(frame, f"PREDICTED ID {row['track_id']} | gap {row['missed_frames']}",
+                                        (min(width - 5, px + 8), max(15, py - 8)),
+                                        cv2.FONT_HERSHEY_SIMPLEX, .42, (0, 190, 255), 1)
+            if include_video:
+                for tid, hist in tracker.history.items():
+                    recent = hist[-40:]
+                    for a, b in zip(recent, recent[1:]):
+                        cv2.line(frame, (round(a['x']), round(a['y'])),
+                                 (round(b['x']), round(b['y'])), (40, 255, 20), 2)
+                writer.write(frame)
             idx += 1
     except Exception:
         dst.unlink(missing_ok=True)
         raise
     finally:
         cap.release()
-        writer.release()
+        if writer is not None:
+            writer.release()
         src.unlink(missing_ok=True)
 
     if idx == 0:
@@ -173,7 +181,9 @@ def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, g
             'velocity_units': 'pixels_per_second',
             'distance_and_real_world_speed_available': False,
             'tracks': tracks,
-            'annotated_video_url': f'/api/result/{job}'}
+            'frame_points': frame_points,
+            'video_duration_seconds': round(idx / fps, 3),
+            'annotated_video_url': f'/api/result/{job}' if include_video else None}
 
 
 @app.get('/api/result/{job_id}')
