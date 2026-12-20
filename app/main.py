@@ -1,4 +1,4 @@
-"""FOOTIQ Ball Engine API: football-specific YOLO detection + Kalman tracking."""
+""""FOOTIQ Ball Engine API: football-specific YOLO detection + Kalman tracking."""
 import os
 import uuid
 from pathlib import Path
@@ -10,12 +10,13 @@ from .detector import FootballDetector
 from .tracker import BallTracker
 from coach_api import router as coach_router
 
-app = FastAPI(title='FOOTIQ Ball Engine', version='0.3.0')
+app = FastAPI(title='FOOTIQ Ball Engine', version='0.3.1')
 app.include_router(coach_router)
 origins = [x.strip() for x in os.getenv('CORS_ORIGINS', '*').split(',') if x.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=False,
                    allow_methods=['*'], allow_headers=['*'])
 MAX_BYTES = int(os.getenv('MAX_UPLOAD_MB', '200')) * 1024 * 1024
+UPLOAD_CHUNK_BYTES = 1024 * 1024
 OUTPUTS = Path(os.getenv('OUTPUT_DIR', '/tmp/footiq-ball-results'))
 OUTPUTS.mkdir(parents=True, exist_ok=True)
 _DETECTOR = None
@@ -45,16 +46,37 @@ def health():
 def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, ge=0.0, le=1.0)):
     if not video.filename or Path(video.filename).suffix.lower() not in {'.mp4', '.mov', '.avi', '.mkv', '.webm'}:
         raise HTTPException(400, 'Upload an MP4, MOV, AVI, MKV or WebM video.')
-    data = video.file.read(MAX_BYTES + 1)
-    if len(data) > MAX_BYTES:
-        raise HTTPException(413, f'Video exceeds {MAX_BYTES // (1024 * 1024)} MB limit.')
-    if not data:
-        raise HTTPException(400, 'The uploaded video is empty.')
 
     job = uuid.uuid4().hex
     src = OUTPUTS / f'{job}{Path(video.filename).suffix.lower()}'
     dst = OUTPUTS / f'{job}-annotated.mp4'
-    src.write_bytes(data)
+
+    # Copy the upload in bounded chunks. Reading the entire video into RAM first
+    # created a second full-size copy and could exhaust small Render instances.
+    total_bytes = 0
+    try:
+        with src.open('wb') as target:
+            while True:
+                chunk = video.file.read(UPLOAD_CHUNK_BYTES)
+                if not chunk:
+                    break
+                total_bytes += len(chunk)
+                if total_bytes > MAX_BYTES:
+                    raise HTTPException(413, f'Video exceeds {MAX_BYTES // (1024 * 1024)} MB limit.')
+                target.write(chunk)
+    except HTTPException:
+        src.unlink(missing_ok=True)
+        raise
+    except Exception:
+        src.unlink(missing_ok=True)
+        raise HTTPException(400, 'The uploaded video could not be saved.')
+    finally:
+        video.file.close()
+
+    if total_bytes == 0:
+        src.unlink(missing_ok=True)
+        raise HTTPException(400, 'The uploaded video is empty.')
+
     cap = cv2.VideoCapture(str(src))
     if not cap.isOpened():
         src.unlink(missing_ok=True)
@@ -88,7 +110,6 @@ def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, g
             ok, frame = cap.read()
             if not ok:
                 break
-            # Run the expensive detector on sampled frames; advance Kalman on every frame.
             if idx % detection_stride == 0:
                 detections = detector.detect(frame, confidence)
                 detection_frames += 1
@@ -112,7 +133,6 @@ def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, g
                         cv2.putText(frame, f"PREDICTED ID {row['track_id']} | gap {row['missed_frames']}",
                                     (min(width - 5, px + 8), max(15, py - 8)),
                                     cv2.FONT_HERSHEY_SIMPLEX, .42, (0, 190, 255), 1)
-            # Green trajectory contains observed YOLO detections only.
             for tid, hist in tracker.history.items():
                 recent = hist[-40:]
                 for a, b in zip(recent, recent[1:]):
@@ -120,6 +140,9 @@ def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, g
                              (round(b['x']), round(b['y'])), (40, 255, 20), 2)
             writer.write(frame)
             idx += 1
+    except Exception:
+        dst.unlink(missing_ok=True)
+        raise
     finally:
         cap.release()
         writer.release()
