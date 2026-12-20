@@ -128,12 +128,23 @@ def _analyse(frames: list[tuple[float, str]], context: dict[str, Any]) -> dict[s
 async def analyse_technique(video: UploadFile = File(...), context: str = Form("{}")):
     request_id = uuid.uuid4().hex[:10]
     request_started = time.perf_counter()
-    suffix = ".mp4" if "mp4" in (video.content_type or "") else ".webm"
-    raw = await video.read(MAX_VIDEO_BYTES + 1)
+    # Preserve the real container extension. Guessing .webm for every non-MP4
+    # upload can make OpenCV fail to open valid MOV/QuickTime recordings.
+    supplied_suffix = os.path.splitext(video.filename or "")[1].lower()
+    suffix = supplied_suffix if supplied_suffix in {".mp4", ".mov", ".m4v", ".webm", ".avi", ".mkv"} else (
+        ".mp4" if "mp4" in (video.content_type or "").lower() else
+        ".mov" if "quicktime" in (video.content_type or "").lower() else ".webm"
+    )
+    raw = bytearray()
+    while True:
+        chunk = await video.read(1024 * 1024)
+        if not chunk:
+            break
+        raw.extend(chunk)
+        if len(raw) > MAX_VIDEO_BYTES:
+            raise HTTPException(413, "Video is too large. Please record a shorter clip.")
     if not raw:
         raise HTTPException(400, "No video was uploaded.")
-    if len(raw) > MAX_VIDEO_BYTES:
-        raise HTTPException(413, "Video is too large. Please record a shorter clip.")
     try:
         ctx = json.loads(context or "{}")
         if not isinstance(ctx, dict):
