@@ -126,7 +126,7 @@ def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, g
 
     idx = 0
     inference_started = time.perf_counter()
-    detection_stride = max(1, int(os.getenv('FOOTBALL_DETECT_EVERY_N_FRAMES', '2')))
+    detection_stride = max(1, int(os.getenv('FOOTBALL_DETECT_EVERY_N_FRAMES', '3')))
     detection_frames = 0
     actual_detection_count = 0
     predicted_points = 0
