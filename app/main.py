@@ -8,8 +8,10 @@ from fastapi.responses import FileResponse
 import cv2
 from .detector import FootballDetector
 from .tracker import BallTracker
+from coach_api import router as coach_router
 
-app = FastAPI(title='FOOTIQ Ball Engine', version='0.2.0')
+app = FastAPI(title='FOOTIQ Ball Engine', version='0.3.0')
+app.include_router(coach_router)
 origins = [x.strip() for x in os.getenv('CORS_ORIGINS', '*').split(',') if x.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=False,
                    allow_methods=['*'], allow_headers=['*'])
@@ -28,7 +30,7 @@ def get_detector():
 
 @app.get('/health')
 def health():
-    model_path = Path(os.getenv('FOOTBALL_MODEL_PATH', 'models/football-yolo11n.pt'))
+    model_path = Path(os.getenv('FOOTBALL_MODEL_PATH', 'models/football-yolo11s.pt'))
     return {'status': 'ready' if model_path.is_file() else 'model_missing',
             'model_configured': model_path.is_file(),
             'detector': 'football-specific YOLO11',
