@@ -237,52 +237,69 @@ const all={sup:Math.round(ang(P_(f,pa-4),P_(f,pa-2),P_(f,pa))),pos:Math.round(le
 function finishRec(id,fr,sv,blob){const x=DR(id),c=C[x.c],a=analyse(fr,c.ps,c.tk);if(!a.ok){$('#app').innerHTML=`<h1 style="font-size:1.3rem">Recording not usable</h1><div class="card bad">${esc(a.why)}</div><button class="btn" onclick="go('rec',{id:'${id}'})">RECORD AGAIN</button><button class="btn o" onclick="T=null;go('log',{id:'${id}'})">LOG WITHOUT CAMERA</button>`;return}
 const rec={id,sv,blob,rd:a.rd,coachStatus:'loading',coachResult:null,sessionId:null};T=rec;go('log',{id});requestCoachAnalysis(rec)}
 
-/* ============ ball tracking mode (colour + shape tracker in ball.js, runs on this device) ============ */
+/* ============ ball tracking mode (football YOLO11 + Kalman on Render) ============ */
 const PW=320;window.CDN=5;
 V.ball=a=>{const x=DR(a.id),tg=x.c!=='dribbling';return`<button class="back" onclick="go('drill',{id:'${x.id}'})">‹ ${esc(x.n)}</button><h1 style="font-size:1.3rem">TRACK THE BALL</h1>
-<div class="card"><b>Setup</b><ol class="sm"><li>Use a brightly coloured ball (orange, yellow, pink) on a plain ground or wall. A white ball on a pale background cannot be tracked.</li><li>${x.c==='dribbling'?'Face the phone, 3 to 4 m away, whole body in frame, phone resting still.':'Rest the phone still behind you facing the target (this scores hit or miss), or beside the ball\'s path (this measures speed and distance).'}</li><li>Good light. Do not move the phone while recording.</li></ol></div>
+<div class="card"><b>Setup</b><ol class="sm"><li>Keep the ball clearly visible throughout the recording. Ball colour does not matter to the football AI detector.</li><li>${x.c==='dribbling'?'Face the phone, 3 to 4 m away, whole body and ball in frame, phone resting still.':'Rest the phone still behind you facing the target, or beside the ball’s path for a side-on view.'}</li><li>Use good light and keep the ball inside the camera frame. The football model analyses the recorded clip after you stop.</li></ol></div>
 ${tg?`<label for="vw">Camera position</label><select id="vw"><option value="behind">Behind me, facing the target</option><option value="side">Beside the ball's path (side-on)</option></select>`:''}
-<div class="stage" id="stg" style="margin-top:12px"><video id="v" playsinline muted></video><canvas id="c" style="cursor:crosshair"></canvas><div id="cd"></div></div>
+<div class="stage" id="stg" style="margin-top:12px"><video id="v" playsinline muted></video><canvas id="c"></canvas><div id="cd"></div></div>
 <div id="st" class="m" aria-live="polite" style="margin-top:8px">Tap Start camera.</div><div id="bx"><button class="btn" id="go" onclick="bstart('${x.id}')">START CAMERA</button></div>
-<div class="m sm">This tracker uses colour and shape, not a trained model. Check that the green circle follows your ball.</div>`};
+<div class="m sm">Final ball positions come from the football-specific YOLO model and Kalman tracker on your Render backend. The old colour-matching tracker is no longer used for session results.</div>`};
 async function bstart(id){const x=DR(id),st=$('#st');if(R.run)return;R.run=true;st.textContent='Starting camera…';$('#go').disabled=true;
- BS={on:true,id,x,tr:new Ball.Tracker(),stage:'ball',tgt:null,tp:[],pts:[],fr:[],rec:false,side:!!($('#vw')&&$('#vw').value==='side'),pose:x.c==='dribbling',img:null,ball0:null};
+ BS={on:true,id,x,stage:x.c==='dribbling'?'ready':'target',tgt:null,tp:[],pts:[],fr:[],sampleTimes:[],rec:false,side:!!($('#vw')&&$('#vw').value==='side'),pose:x.c==='dribbling',chunks:[],mediaRecorder:null};
  try{const v=$('#v');R.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:640,height:480},audio:false});v.srcObject=R.stream;await v.play();setAR(v);
   const oc=document.createElement('canvas');oc.width=PW;oc.height=Math.round(PW*v.videoHeight/v.videoWidth);BS.oc=oc;
   if(BS.pose&&!R.pose){R.pose=new Pose({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/'+f});R.pose.setOptions({modelComplexity:0,smoothLandmarks:true,minDetectionConfidence:.5,minTrackingConfidence:.5});R.pose.onResults(onRes)}
   $('#c').onclick=bTap;bui();bloop()}
  catch(e){R.run=false;BS.on=false;const g=$('#go');if(g)g.disabled=false;st.textContent='Could not start: '+e.message+'. Allow the camera and open the app over https or localhost.'}}
 function bui(){const st=$('#st'),bx=$('#bx');if(!bx)return;const g=BS.stage;
- if(g==='ball'){st.textContent='Place the ball on its starting spot, then tap the centre of the ball in the picture.';bx.innerHTML=''}
- else if(g==='target'){st.textContent=BS.tp.length?'Now tap the opposite corner of the target.':'Tap one corner of the target zone, for example the top-left of the corner you are aiming at.';bx.innerHTML='<button class="btn s" onclick="BS.stage=\'ready\';BS.tgt=null;BS.tp=[];bui()">No target: I will mark hits myself</button>'}
- else if(g==='ready'){st.textContent=BS.x.c==='dribbling'?'Ball found. Dribble for the whole drill, then press Stop.':'Ball'+(BS.tgt?' and target':'')+' set. Take your attempts one after another and put the ball back on the same spot each time.';bx.innerHTML='<button class="btn" onclick="brec()">START RECORDING</button><button class="btn s" onclick="BS.stage=\'ball\';BS.tgt=null;BS.tp=[];bui()">Set up again</button>'}
- else if(g==='rec'){bx.innerHTML='<button class="btn" onclick="bstop()">STOP</button>'}}
-function bTap(e){if(!BS.on||!BS.img||BS.rec)return;const c=$('#c'),r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*BS.oc.width,y=(e.clientY-r.top)/r.height*BS.oc.height;
- if(BS.stage==='ball'){const o=BS.tr.calibrate(BS.img,x,y);if(!o.ok){$('#st').textContent=o.why;return}BS.ball0=o;BS.stage=BS.x.c==='dribbling'?'ready':'target';bui()}
- else if(BS.stage==='target'){BS.tp.push([x,y]);if(BS.tp.length===2){const[p,q]=BS.tp;BS.tgt={x0:Math.min(p[0],q[0]),y0:Math.min(p[1],q[1]),x1:Math.max(p[0],q[0]),y1:Math.max(p[1],q[1])};BS.stage='ready'}bui()}}
-function bFrame(o){const L=R.lastL,W=BS.oc.width,H=BS.oc.height;let ank=null,leg=0;
+ if(g==='target'){st.textContent=BS.tp.length?'Now tap the opposite corner of the target.':'Optional: tap two opposite corners of the target zone. No ball tap or colour calibration is needed.';bx.innerHTML='<button class="btn s" onclick=\'BS.stage="ready";BS.tgt=null;BS.tp=[];bui()\'>No target: I will mark hits myself</button>'}
+ else if(g==='ready'){st.textContent=BS.x.c==='dribbling'?'Camera ready. Keep your feet and ball in frame, then start.':'Camera ready. The AI will find the ball in the clip after recording.';bx.innerHTML='<button class="btn" onclick="brec()">START RECORDING</button><button class="btn s" onclick=\'BS.stage="target";BS.tgt=null;BS.tp=[];bui()\'>Set target again</button>'}
+ else if(g==='rec'){bx.innerHTML='<button class="btn" onclick="bstop()">STOP AND ANALYSE</button>'}}
+function bTap(e){if(!BS.on||BS.rec||BS.stage!=='target')return;const c=$('#c'),r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*BS.oc.width,y=(e.clientY-r.top)/r.height*BS.oc.height;
+ BS.tp.push([x,y]);if(BS.tp.length===2){const[p,q]=BS.tp;BS.tgt={x0:Math.min(p[0],q[0]),y0:Math.min(p[1],q[1]),x1:Math.max(p[0],q[0]),y1:Math.max(p[1],q[1])};BS.stage='ready'}bui()}
+function bFrame(t){const L=R.lastL,W=BS.oc.width,H=BS.oc.height;let ank=null,leg=0;
  if(L&&L[27]&&L[28]&&L[23]&&L[24]&&L[27].visibility>.5&&L[28].visibility>.5){ank=[[L[27].x*W,L[27].y*H],[L[28].x*W,L[28].y*H]];leg=(Math.hypot((L[23].x-L[27].x)*W,(L[23].y-L[27].y)*H)+Math.hypot((L[24].x-L[28].x)*W,(L[24].y-L[28].y)*H))/2}
- return{ball:o.f?{x:o.x,y:o.y,r:o.r}:null,ank,leg}}
-async function bloop(){const v=$('#v'),oc=BS.oc,ox=oc.getContext('2d',{willReadFrequently:true});const me=BS;
- while(R.run&&me.on){try{ox.drawImage(v,0,0,oc.width,oc.height);const img=ox.getImageData(0,0,oc.width,oc.height),t=performance.now();let o={f:0};if(me.tr.cal)o=me.tr.process(img,t);me.img=img;
-   if(me.pose){R.lastL=null;await R.pose.send({image:v})}
-   if(me.rec){me.pts.push(Object.assign({t},o));if(me.pose)me.fr.push(bFrame(o))}
-   bdraw(o)}catch(e){}
+ return{t,ank,leg}}
+async function bloop(){const v=$('#v'),me=BS;
+ while(R.run&&me.on){try{if(me.pose){R.lastL=null;await R.pose.send({image:v})}
+   if(me.rec){const t=performance.now()-me.t0;me.sampleTimes.push(t);if(me.pose)me.fr.push(bFrame(t))}
+   bdraw()}catch(e){}
   await new Promise(r=>setTimeout(r,80))}}
-function bdraw(o){const v=$('#v'),c=$('#c');if(!c||!v||!BS.oc)return;c.width=v.videoWidth;c.height=v.videoHeight;const x=c.getContext('2d'),k=c.width/BS.oc.width;x.lineWidth=3;
- if(BS.tgt){x.strokeStyle='#ffd400';x.strokeRect(BS.tgt.x0*k,BS.tgt.y0*k,(BS.tgt.x1-BS.tgt.x0)*k,(BS.tgt.y1-BS.tgt.y0)*k)}
- BS.tp.forEach(p=>{x.fillStyle='#ffd400';x.beginPath();x.arc(p[0]*k,p[1]*k,5,0,7);x.fill()});
- if(BS.rec){x.strokeStyle='rgba(57,255,20,.6)';x.beginPath();BS.pts.slice(-25).filter(p=>p.f).forEach((p,i)=>i?x.lineTo(p.x*k,p.y*k):x.moveTo(p.x*k,p.y*k));x.stroke()}
- if(o&&o.f){x.strokeStyle='#39ff14';x.lineWidth=4;x.beginPath();x.arc(o.x*k,o.y*k,Math.max(o.r*k,6)+3,0,7);x.stroke()}}
+function bdraw(){const v=$('#v'),c=$('#c');if(!c||!v||!BS.oc)return;if(c.width!==v.videoWidth)c.width=v.videoWidth;if(c.height!==v.videoHeight)c.height=v.videoHeight;const x=c.getContext('2d'),k=c.width/BS.oc.width;
+ if(BS.tgt){x.strokeStyle='#ffd400';x.lineWidth=3;x.strokeRect(BS.tgt.x0*k,BS.tgt.y0*k,(BS.tgt.x1-BS.tgt.x0)*k,(BS.tgt.y1-BS.tgt.y0)*k)}
+ BS.tp.forEach(p=>{x.fillStyle='#ffd400';x.beginPath();x.arc(p[0]*k,p[1]*k,5,0,7);x.fill()})}
 async function brec(){const me=BS;me.stage='rec';bui();const st=$('#st');
  for(let i=window.CDN;i>0;i--){$('#cd').textContent=i;st.textContent='Get ready…';await new Promise(r=>setTimeout(r,1000));if(!me.on)return}
- $('#cd').textContent='';me.pts=[];me.fr=[];me.rec=true;me.t0=performance.now();let last=0;
- while(me.on&&me.rec){const sec=Math.round((performance.now()-me.t0)/1000);if(me.x.c!=='dribbling'&&sec-last>=3){last=sec;me.n=Ball.segment(me.pts,{}).length}st.textContent='Recording '+sec+'s'+(me.x.c!=='dribbling'?' · attempts seen: '+(me.n||0):'');if(sec>=180){bstop();break}await new Promise(r=>setTimeout(r,500))}}
-function bstop(){if(!BS.on||!BS.rec)return;const me=BS;me.rec=false;stop();bfinish(me)}
-function bfinish(b0){const x=b0.x,found=Ball.quality(b0.pts),fail=m=>{$('#app').innerHTML=`<h1 style="font-size:1.3rem">Could not track clearly</h1><div class="card bad">${esc(m)}</div><button class="btn" onclick="go('ball',{id:'${x.id}'})">TRY AGAIN</button><button class="btn o" onclick="B=null;go('log',{id:'${x.id}'})">LOG WITHOUT BALL TRACKING</button>`};
- if(x.c==='dribbling'){const cc=Ball.closeControl(b0.fr);if(!cc||found<.4)return fail('I need to see the ball and your feet together for most of the recording. I found the ball in '+Math.round(found*100)+'% of frames. Use a brighter ball, more light, and keep your whole body in frame.');B={id:x.id,kind:'close',cc,found};go('rev');return}
- const at=Ball.segment(b0.pts,{});if(!at.length)return fail('I did not find any kicks. I saw the ball in '+Math.round(found*100)+'% of frames. Check that the green circle follows the ball and that the ball rests still for a moment before each attempt.');
- const o={target:b0.tgt,side:b0.side};B={id:x.id,kind:'att',side:b0.side,tgt:!!b0.tgt,corr:0,rem:0,found,att:at.map(a=>{const m=Ball.measure(a,o);return Object.assign(m,{hit:b0.tgt?!!m.hit:false,auto:b0.tgt?!!m.hit:null,manual:false})})};go('rev')}
+ $('#cd').textContent='';me.pts=[];me.fr=[];me.sampleTimes=[];me.chunks=[];
+ try{const opts=MediaRecorder.isTypeSupported('video/webm;codecs=vp8')?{mimeType:'video/webm;codecs=vp8'}:{};me.mediaRecorder=new MediaRecorder(R.stream,opts);me.mediaRecorder.ondataavailable=e=>{if(e.data&&e.data.size)me.chunks.push(e.data)};me.recorderDone=new Promise(resolve=>me.mediaRecorder.addEventListener('stop',resolve,{once:true}));me.mediaRecorder.start(250)}
+ catch(e){me.rec=false;st.textContent='This browser could not record the camera clip: '+e.message;return}
+ me.rec=true;me.t0=performance.now();
+ while(me.on&&me.rec){const sec=Math.round((performance.now()-me.t0)/1000);st.textContent='Recording '+sec+'s · football AI analysis runs after Stop';if(sec>=60){bstop();break}await new Promise(r=>setTimeout(r,500))}}
+async function bstop(){if(!BS.on||!BS.rec)return;const me=BS;me.rec=false;
+ if(me.mediaRecorder&&me.mediaRecorder.state!=='inactive'){me.mediaRecorder.stop();await me.recorderDone}
+ const mime=me.mediaRecorder?.mimeType||'video/webm',blob=new Blob(me.chunks,{type:mime});stop();
+ if(!blob.size){$('#app').innerHTML='<h1 style="font-size:1.3rem">Recording failed</h1><div class="card bad">The camera clip was empty. Please record again.</div><button class="btn" onclick="go(\'ball\',{id:\''+me.id+'\'})">TRY AGAIN</button>';return}
+ await bfinish(me,blob)}
+async function bfinish(b0,blob){const x=b0.x,st=$('#st'),fail=m=>{$('#app').innerHTML='<h1 style="font-size:1.3rem">Ball AI could not finish</h1><div class="card bad">'+esc(m)+'</div><button class="btn" onclick="go(\'ball\',{id:\''+x.id+'\'})">TRY AGAIN</button><button class="btn o" onclick="B=null;go(\'log\',{id:\''+x.id+'\'})">LOG WITHOUT BALL TRACKING</button>'};
+ const base=beBase();if(!base)return fail('Connect the Render backend URL in Training → Ball Engine Lab, then record again.');
+ st.textContent='Uploading clip to the football YOLO model…';const fd=new FormData(),ext=blob.type.includes('mp4')?'mp4':'webm';fd.append('video',blob,'footiq-ball-session.'+ext);
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),180000);
+ try{const response=await fetch(base+'/api/track?confidence=0.14&include_video=false',{method:'POST',body:fd,signal:controller.signal});let data={};try{data=await response.json()}catch(e){}if(!response.ok)throw new Error(data.detail||'Ball AI request failed ('+response.status+').');
+  const groups=new Map();(data.frame_points||[]).forEach(p=>{if(!groups.has(p.track_id))groups.set(p.track_id,[]);groups.get(p.track_id).push(p)});
+  const tracks=[...groups.entries()].sort((a,b)=>b[1].length-a[1].length),raw=tracks.length?tracks[0][1].sort((a,b)=>a.frame-b.frame):[];
+  if(!raw.length)return fail('The football model did not detect the ball in this clip. Keep the ball visible, use brighter lighting, move the camera closer, and try again.');
+  const sx=data.width/BS.oc.width,sy=data.height/BS.oc.height,scale=(sx+sy)/2,maxGap=Math.max(140,2000/Number(data.fps||25));
+  let k=0;const aligned=b0.sampleTimes.map(t=>{while(k<raw.length-1&&raw[k].frame/data.fps*1000<t)k++;const a=raw[k],p=k>0?raw[k-1]:null,near=p&&Math.abs(p.frame/data.fps*1000-t)<Math.abs(a.frame/data.fps*1000-t)?p:a,delta=Math.abs(near.frame/data.fps*1000-t);if(delta>maxGap)return null;const bb=near.bbox||[0,0,4,4],radius=Math.max(2,((bb[2]-bb[0])+(bb[3]-bb[1]))/4);return{x:near.x*sx,y:near.y*sy,r:radius*scale}});
+  b0.pts=b0.sampleTimes.map((t,i)=>{const p=aligned[i];return p?{t,f:1,x:p.x,y:p.y,r:p.r}:{t,f:0}});
+  const found=Ball.quality(b0.pts),detections=raw.length;
+  if(found<.25)return fail('The model found the ball in only '+Math.round(found*100)+'% of camera samples. Keep the ball larger in frame, avoid fast camera movement, and record again.');
+  if(x.c==='dribbling'){const frames=b0.sampleTimes.map((t,i)=>{const f=b0.fr[i]||{},p=aligned[i];return{ball:p?{x:p.x,y:p.y,r:p.r}:null,ank:f.ank?f.ank.map(q=>[q[0]*sx,q[1]*sy]):null,leg:(f.leg||0)*scale}}),cc=Ball.closeControl(frames);if(!cc)return fail('The AI found the ball, but it could not match enough ball detections with your feet. Keep your full body and ball visible together.');B={id:x.id,kind:'close',cc,found,detections,trackingSource:'Football YOLO11 + Kalman'};go('rev');return}
+  const target=b0.tgt?{x0:b0.tgt.x0*sx,y0:b0.tgt.y0*sy,x1:b0.tgt.x1*sx,y1:b0.tgt.y1*sy}:null,at=Ball.segment(b0.pts,{});
+  if(!at.length)return fail('The model detected the ball in '+Math.round(found*100)+'% of samples, but could not isolate a clear kick. Keep the ball still briefly before each attempt and keep its full flight in frame.');
+  const o={target,side:b0.side};B={id:x.id,kind:'att',side:b0.side,tgt:!!target,corr:0,rem:0,found,detections,trackingSource:'Football YOLO11 + Kalman',att:at.map(a=>{const m=Ball.measure(a,o);return Object.assign(m,{hit:target?!!m.hit:false,auto:target?!!m.hit:null,manual:false})})};go('rev')
+ }catch(e){fail(e.name==='AbortError'?'Ball AI analysis took too long. Try a shorter clip or retry when the backend is ready.':e.message||'Could not reach the football tracking backend.')}
+ finally{clearTimeout(timeout)}}
 V.rev=()=>{if(!B)return V.home();const x=DR(B.id);
  if(B.kind==='close')return`<h1 style="font-size:1.3rem">CLOSE CONTROL</h1><div class="sub">${esc(x.n)}</div><div class="card"><div class="big2">${B.cc.score}<span class="m" style="font-size:1rem">/10</span></div><div>The ball stayed within 0.8 leg-lengths of your feet in <b>${Math.round(B.cc.within*100)}%</b> of ${B.cc.n} tracked frames.</div><div class="m sm">Median distance ${B.cc.median.toFixed(2)} leg-lengths. Measured from the ball and your ankle positions. The 0.8 limit is a reference value and is not calibrated yet.</div></div><button class="btn" onclick="go('log',{id:'${x.id}'})">CONTINUE</button><button class="btn o" onclick="go('ball',{id:'${x.id}'})">RECORD AGAIN</button>`;
  return`<h1 style="font-size:1.3rem">REVIEW ATTEMPTS</h1><div class="sub">${esc(x.n)}</div><div class="card"><b>${B.att.length} attempts found, ${B.att.filter(q=>q.hit).length} successful</b><div class="m sm">${B.tgt?'Hit or miss is judged from where the ball was last seen compared with your target box.':'No target was set, so mark each attempt yourself.'} Check each one and correct it if the tracker got it wrong.</div></div>
