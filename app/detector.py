@@ -2,10 +2,20 @@
 import os
 from pathlib import Path
 from ultralytics import YOLO
+import torch
+
+# Render's free instance has a very small CPU and 512 MiB RAM budget.
+# Avoid large BLAS/OpenMP thread pools competing for memory and CPU.
+torch.set_num_threads(max(1, int(os.getenv('FOOTBALL_TORCH_THREADS', '1'))))
+try:
+    torch.set_num_interop_threads(1)
+except RuntimeError:
+    pass
 
 
 class FootballDetector:
     def __init__(self):
+        cv2.setNumThreads(1)
         weights = os.getenv('FOOTBALL_MODEL_PATH', 'models/football-yolo11s.pt')
         if not Path(weights).is_file():
             raise FileNotFoundError(
