@@ -6,6 +6,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY coach_api.py ./coach_api.py
 COPY models ./models
+RUN mkdir -p /srv/web
+COPY index.html ball.js coach.js sw.js manifest.json icon-192.png icon-512.png /srv/web/
 ENV PORT=8000 PYTHONUNBUFFERED=1
 EXPOSE 8000
 CMD ["sh","-c","uvicorn app.main:app --host 0.0.0.0 --port ${PORT}"]
