@@ -153,8 +153,10 @@ async def analyse_technique(video: UploadFile = File(...), context: str = Form("
         result["diagnostics"] = {"frames_reviewed": len(frames), "sampling_seconds": video_info.get("sampling_seconds"), "total_seconds": round(time.perf_counter() - request_started, 2)}
         return result
     except ValueError as exc:
+        logger.warning('AI coach rejected request id=%s reason=%s elapsed_seconds=%.2f', request_id, str(exc), time.perf_counter() - request_started)
         raise HTTPException(422, str(exc))
     except RuntimeError as exc:
+        logger.error('AI coach unavailable id=%s reason=%s elapsed_seconds=%.2f', request_id, str(exc), time.perf_counter() - request_started)
         raise HTTPException(503, str(exc))
     except Exception as exc:
         # Keep provider details in server logs, never in the browser response.
