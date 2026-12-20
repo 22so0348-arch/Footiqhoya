@@ -27,7 +27,7 @@ The supplied project ZIP contained the frontend only. It did not contain the Ren
    Your existing project may already include OpenCV and `python-multipart`.
 
 4. In Render environment variables, add `OPENAI_API_KEY` with the secret API key. Never put this key in Netlify or frontend JavaScript.
-5. Optionally set `FOOTIQ_VISION_MODEL` to a vision-capable model enabled for your API account. The default in this module is `gpt-6.3-astra`.
+5. Optionally set `FOOTIQ_VISION_MODEL` to a vision-capable model enabled for your API account. The default in this module is `gpt-6.1-terra`.
 6. Redeploy the Render service. Test `POST /api/coach/analyse` only through the app's Record & Analyse action.
 
 ## What it does
