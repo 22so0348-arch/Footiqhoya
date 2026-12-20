@@ -5,6 +5,7 @@ from pathlib import Path
 from fastapi import FastAPI, UploadFile, File, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 import cv2
 from .detector import FootballDetector
 from .tracker import BallTracker
@@ -181,7 +182,7 @@ def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, g
             'velocity_units': 'pixels_per_second',
             'distance_and_real_world_speed_available': False,
             'tracks': tracks,
-            'frame_points': frame_points,
+            'frame_points': frame_points if not include_video else [],
             'video_duration_seconds': round(idx / fps, 3),
             'annotated_video_url': f'/api/result/{job}' if include_video else None}
 
@@ -194,3 +195,6 @@ def result(job_id: str):
     if not path.is_file():
         raise HTTPException(404, 'Annotated video expired or not found.')
     return FileResponse(path, media_type='video/mp4', filename='footiq-kalman-ball-tracking.mp4')
+
+WEB_ROOT = Path(__file__).resolve().parent.parent / 'web'
+app.mount('/', StaticFiles(directory=str(WEB_ROOT), html=True), name='web')
