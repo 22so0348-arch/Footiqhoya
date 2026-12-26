@@ -254,7 +254,7 @@ async function bstart(id){const x=DR(id),st=$('#st');if(R.run)return;R.run=true;
  catch(e){R.run=false;BS.on=false;const g=$('#go');if(g)g.disabled=false;st.textContent='Could not start: '+e.message+'. Allow the camera and open the app over https or localhost.'}}
 function bui(){const st=$('#st'),bx=$('#bx');if(!bx)return;const g=BS.stage;
  if(g==='target'){st.textContent=BS.tp.length?'Now tap the opposite corner of the target.':'Optional: tap two opposite corners of the target zone. No ball tap or colour calibration is needed.';bx.innerHTML='<button class="btn s" onclick=\'BS.stage="ready";BS.tgt=null;BS.tp=[];bui()\'>No target: I will mark hits myself</button>'}
- else if(g==='ready'){st.textContent=BS.x.c==='dribbling'?'Camera ready. Keep your feet and ball in frame, then start.':'Camera ready. The AI will find the ball in the clip after recording.';bx.innerHTML='<button class="btn" onclick="brec()">START RECORDING</button><button class="btn s" onclick=\'BS.stage="target";BS.tgt=null;BS.tp=[];bui()\'>Set target again</button>'}
+ else if(g==='ready'){st.textContent=BS.x.c==='dribbling'?'Camera ready. Keep your feet and ball in frame, then start.':'Camera ready. The football model will track the ball after recording. Use one short action (maximum 12 seconds).';bx.innerHTML='<button class="btn" onclick="brec()">START RECORDING</button><button class="btn s" onclick=\'BS.stage="target";BS.tgt=null;BS.tp=[];bui()\'>Set target again</button>'}
  else if(g==='rec'){bx.innerHTML='<button class="btn" onclick="bstop()">STOP AND ANALYSE</button>'}}
 function bTap(e){if(!BS.on||BS.rec||BS.stage!=='target')return;const c=$('#c'),r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*BS.oc.width,y=(e.clientY-r.top)/r.height*BS.oc.height;
  BS.tp.push([x,y]);if(BS.tp.length===2){const[p,q]=BS.tp;BS.tgt={x0:Math.min(p[0],q[0]),y0:Math.min(p[1],q[1]),x1:Math.max(p[0],q[0]),y1:Math.max(p[1],q[1])};BS.stage='ready'}bui()}
@@ -275,7 +275,7 @@ async function brec(){const me=BS;me.stage='rec';bui();const st=$('#st');
  try{const opts=MediaRecorder.isTypeSupported('video/webm;codecs=vp8')?{mimeType:'video/webm;codecs=vp8'}:{};me.mediaRecorder=new MediaRecorder(R.stream,opts);me.mediaRecorder.ondataavailable=e=>{if(e.data&&e.data.size)me.chunks.push(e.data)};me.recorderDone=new Promise(resolve=>me.mediaRecorder.addEventListener('stop',resolve,{once:true}));me.mediaRecorder.start(250)}
  catch(e){me.rec=false;st.textContent='This browser could not record the camera clip: '+e.message;return}
  me.rec=true;me.t0=performance.now();
- while(me.on&&me.rec){const sec=Math.round((performance.now()-me.t0)/1000);st.textContent='Recording '+sec+'s · football AI analysis runs after Stop';if(sec>=60){bstop();break}await new Promise(r=>setTimeout(r,500))}}
+ while(me.on&&me.rec){const sec=Math.round((performance.now()-me.t0)/1000);st.textContent='Recording '+sec+'s · football AI analysis runs after Stop';if(sec>=12){bstop();break}await new Promise(r=>setTimeout(r,500))}}
 async function bstop(){if(!BS.on||!BS.rec)return;const me=BS;me.rec=false;
  if(me.mediaRecorder&&me.mediaRecorder.state!=='inactive'){me.mediaRecorder.stop();await me.recorderDone}
  const mime=me.mediaRecorder?.mimeType||'video/webm',blob=new Blob(me.chunks,{type:mime});stop();
