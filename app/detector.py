@@ -1,8 +1,10 @@
 """Football-only YOLO11 detector. Requires a fine-tuned checkpoint; no generic fallback."""
 import os
 from pathlib import Path
-from ultralytics import YOLO
+
+import cv2
 import torch
+from ultralytics import YOLO
 
 # Render's free instance has a very small CPU and 512 MiB RAM budget.
 # Avoid large BLAS/OpenMP thread pools competing for memory and CPU.
