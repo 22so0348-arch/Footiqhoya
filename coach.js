@@ -1,31 +1,61 @@
-/* FOOTIQ AI Coach: advisory video review. No numerical technique grade is generated. */
+/* FOOTIQ on-device biomechanics review.
+   No external AI/API call. Only reports measurements already computed by MediaPipe Pose.
+   It never invents ball speed, spin, 3D trajectory, or a technique score. */
 function coachCard(data){
   if(!data)return '';
   function list(title,items){return items&&items.length?'<div style="margin-top:10px"><b>'+title+'</b><ul>'+items.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ul></div>':'';}
-  return '<div class="card"><div class="row sp"><b>AI Coach review</b><span class="tag">advisory · not scored</span></div>'+list('What I noticed',data.feedback)+list('Next attempt',data.feedforward)+list('Strengths',data.strengths)+list('Observations',data.observations)+'<div class="m sm" style="margin-top:8px">Confidence: '+esc(data.confidence||'limited')+'. This is an AI review of sampled frames, not a validated coaching grade.</div>'+list('Limitations',data.limitations)+'</div>';
+  return '<div class="card"><div class="row sp"><b>FOOTIQ biomechanics review</b><span class="tag">on-device · advisory</span></div>'+list('Measured observations',data.observations)+list('What this may mean',data.feedback)+list('Next attempt',data.feedforward)+list('Limitations',data.limitations)+'<div class="m sm" style="margin-top:8px">Evidence confidence: '+esc(data.confidence||'limited')+'. No validated technique grade is issued.</div></div>';
 }
 function coachMarkup(rec){
   if(!rec)return '';
   if(rec.coachResult)return coachCard(rec.coachResult);
-  if(rec.coachStatus==='loading')return '<div class="card"><b>AI Coach is reviewing your recording…</b><div class="m sm">Your local movement readings are ready. The AI review is separate and will not change your session score.</div></div>';
-  if(rec.coachStatus==='missing-url')return '<div class="card"><b>AI Coach not connected yet</b><div class="m sm">The Render analysis service is not responding. Your local movement readings are still available.</div><button class="btn s" onclick="go(\'balltest\')">OPEN BALL ENGINE LAB</button></div>';
-  return '<div class="card"><b>AI Coach unavailable</b><div class="m sm">'+esc(rec.coachError||'The review could not be completed. Your local camera readings are still available.')+'</div><button class="btn s" onclick="retryCoach()">TRY AGAIN</button></div>';
+  if(rec.coachStatus==='loading')return '<div class="card"><b>Preparing your biomechanics review…</b><div class="m sm">Measurements are calculated on this device. Your video is not sent to an AI service.</div></div>';
+  if(rec.coachStatus==='error')return '<div class="card"><b>Review unavailable</b><div class="m sm">'+esc(rec.coachError||'The movement readings could not be reviewed.')+'</div></div>';
+  return '';
 }
-async function requestCoachAnalysis(rec){
-  const base=beBase();
-  if(!base){rec.coachStatus='missing-url';const p=$('#coach-panel');if(p)p.innerHTML=coachMarkup(rec);return;}
-  if(!rec.blob||rec.blob.size>60*1024*1024){rec.coachStatus='error';rec.coachError='The recording is too large for AI review. Your local movement readings are still saved.';const p=$('#coach-panel');if(p)p.innerHTML=coachMarkup(rec);return;}
-  rec.coachStatus='loading';
-  try{
-    const x=DR(rec.id),fd=new FormData(),isMp4=(rec.blob.type||'').includes('mp4');
-    fd.append('video',rec.blob,isMp4?'footiq-session.mp4':'footiq-session.webm');
-    fd.append('context',JSON.stringify({drill_name:x.n,skill:C[x.c].n,camera_measurements:rec.rd,measurement_source:'on-device MediaPipe Pose'}));
-    const response=await fetch(base+'/api/coach/analyse',{method:'POST',body:fd});
-    let data={};try{data=await response.json();}catch(e){}
-    if(!response.ok)throw new Error(data.detail||'AI Coach request failed ('+response.status+').');
-    rec.coachResult=data;rec.coachStatus='done';
-    if(rec.sessionId){const saved=S.find(q=>q.id===rec.sessionId);if(saved){saved.coach=data;save();}}
-    const panel=$('#coach-panel')||$('#coach-result');if(panel)panel.innerHTML=coachCard(data);
-  }catch(e){rec.coachStatus='error';rec.coachError=e.message||'Could not reach the AI Coach service.';const panel=$('#coach-panel')||$('#coach-result');if(panel)panel.innerHTML=coachMarkup(rec);}
+function requestCoachAnalysis(rec){
+  const rd=rec&&rec.rd||{};
+  const labels={
+    sup:'Support-leg knee angle at peak foot speed',
+    pos:'Trunk lean at peak foot speed',
+    bal:'Variation in trunk lean during the movement',
+    spd:'Peak foot speed relative to body length',
+    fol:'Foot rise after peak foot speed'
+  };
+  const units={sup:'°',pos:'°',bal:'°',spd:'body-lengths/second',fol:'body-lengths'};
+  const observations=Object.keys(labels).filter(k=>Number.isFinite(Number(rd[k]))).map(k=>labels[k]+': '+rd[k]+' '+units[k]);
+  const count=observations.length;
+  const feedback=[
+    count+' pose-derived movement measurement'+(count===1?' was':'s were')+' captured from the visible body landmarks.',
+    'These values describe this recording. They are not proof that a movement is technically correct or incorrect.'
+  ];
+  const feedforward=[
+    'For a fair comparison, repeat the same drill from the same camera angle and distance.',
+    'Keep the whole body visible, use good lighting, and record one clear repetition.',
+    'Compare changes across attempts rather than chasing a universal joint-angle target.'
+  ];
+  const limitations=[
+    'This camera analysis does not directly identify exact foot-to-ball contact.',
+    'Hip rotation, ankle stiffness, applied force and muscle activity are not measured by these readings.',
+    'Ball speed, spin rate and 3D trajectory are not calculated by this pose-only review.'
+  ];
+  rec.coachResult={
+    ok:true,observations,feedback,feedforward,
+    strengths:[],
+    confidence:count>=3?'medium':'limited',
+    limitations,
+    technique_score:null,
+    source:'on-device MediaPipe Pose',
+    review_required:true
+  };
+  rec.coachStatus='done';
+  if(rec.sessionId&&typeof S!=='undefined'){
+    const saved=S.find(q=>q.id===rec.sessionId);
+    if(saved){saved.coach=rec.coachResult;save();}
+  }
+  const panel=$('#coach-panel')||$('#coach-result');
+  if(panel)panel.innerHTML=coachCard(rec.coachResult);
 }
-function retryCoach(){if(T&&T.blob){T.coachStatus='loading';T.coachError='';const p=$('#coach-panel');if(p)p.innerHTML=coachMarkup(T);requestCoachAnalysis(T);}}
+function retryCoach(){
+  if(T){T.coachStatus='loading';T.coachError='';const p=$('#coach-panel');if(p)p.innerHTML=coachMarkup(T);requestCoachAnalysis(T);}
+}
