@@ -3,6 +3,7 @@ import os
 import uuid
 import logging
 import time
+import gc
 from pathlib import Path
 from fastapi import FastAPI, UploadFile, File, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,10 +12,8 @@ from fastapi.staticfiles import StaticFiles
 import cv2
 from .detector import FootballDetector
 from .tracker import BallTracker
-from coach_api import router as coach_router
 
 app = FastAPI(title='FOOTIQ Ball Engine', version='0.3.1')
-app.include_router(coach_router)
 origins = [x.strip() for x in os.getenv('CORS_ORIGINS', '*').split(',') if x.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=False,
                    allow_methods=['*'], allow_headers=['*'])
@@ -128,6 +127,7 @@ def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, g
     inference_started = time.perf_counter()
     detection_stride = max(1, int(os.getenv('FOOTBALL_DETECT_EVERY_N_FRAMES', '5')))
     detection_frames = 0
+    gc_interval = max(25, int(os.getenv('FOOTBALL_GC_EVERY_N_FRAMES', '75')))
     actual_detection_count = 0
     predicted_points = 0
     frame_points = []
@@ -172,6 +172,10 @@ def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, g
                                  (round(b['x']), round(b['y'])), (40, 255, 20), 2)
                 writer.write(frame)
             idx += 1
+            # Release decoded frame/result references regularly. This is useful
+            # on small containers where OpenCV/PyTorch native allocations peak.
+            if idx % gc_interval == 0:
+                gc.collect()
     except Exception:
         dst.unlink(missing_ok=True)
         raise
