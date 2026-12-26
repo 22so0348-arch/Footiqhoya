@@ -17,6 +17,7 @@ origins = [x.strip() for x in os.getenv('CORS_ORIGINS', '*').split(',') if x.str
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=False,
                    allow_methods=['*'], allow_headers=['*'])
 MAX_BYTES = int(os.getenv('MAX_UPLOAD_MB', '200')) * 1024 * 1024
+MAX_ANALYSIS_SECONDS = int(os.getenv('MAX_ANALYSIS_SECONDS', '15'))
 UPLOAD_CHUNK_BYTES = 1024 * 1024
 OUTPUTS = Path(os.getenv('OUTPUT_DIR', '/tmp/footiq-ball-results'))
 OUTPUTS.mkdir(parents=True, exist_ok=True)
@@ -102,6 +103,11 @@ def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, g
         src.unlink(missing_ok=True)
         raise HTTPException(400, 'OpenCV could not read this video.')
     fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
+    frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+    duration_seconds = frame_count / fps if fps > 0 and frame_count > 0 else 0
+    if duration_seconds > MAX_ANALYSIS_SECONDS:
+        cap.release(); src.unlink(missing_ok=True)
+        raise HTTPException(413, f'For reliable fast analysis, use a single-action clip no longer than {MAX_ANALYSIS_SECONDS} seconds.')
     width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     if width <= 0 or height <= 0:
@@ -235,6 +241,7 @@ def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, g
             'tracks': tracks,
             'frame_points': frame_points if not include_video else [],
             'video_duration_seconds': round(idx / fps, 3),
+            'analysis_time_limit_seconds': MAX_ANALYSIS_SECONDS,
             'annotated_video_url': f'/api/result/{job}' if include_video else None}
 
 
