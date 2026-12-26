@@ -2,23 +2,24 @@
 
 ## Render backend
 - Deploy this repository as a Docker web service using the included Dockerfile.
-- The container starts `uvicorn app.main:app`; this FastAPI app mounts `/api/track` and `/api/coach/analyse`.
-- Set `OPENAI_API_KEY` in Render environment settings. Never add it to GitHub or frontend JavaScript.
-- Set `CORS_ORIGINS` to the exact Netlify site origin.
-- The football model path defaults to `models/football-yolo11s.pt`; set `FOOTBALL_MODEL_PATH` only when using another checkpoint.
-- `FOOTIQ_VISION_MODEL` defaults to `gpt-6.1-terra`; confirm API access and billing before enabling requests.
+- The container starts `uvicorn app.main:app`; the FastAPI app exposes `/api/track`.
+- No OpenAI API key is required by this branch. The biomechanics review is generated from on-device MediaPipe Pose measurements in the browser.
+- Set `CORS_ORIGINS` to the exact frontend origin if the frontend is hosted separately.
+- The football model path defaults to `models/football-yolo11s.pt`; set `FOOTBALL_MODEL_PATH` only when using another football-specific checkpoint.
 
-## Netlify frontend
+## Frontend
 - Publish the frontend files with `index.html` at the publish root.
-- In FOOTIQ Training → Ball Engine Lab, enter the Render base URL and check engine status. The URL is saved in the browser and reused by AI Coach.
-- The Record & Analyse Technique workflow loads MediaPipe Pose from a version-pinned CDN, runs it locally, then submits the recording to the AI Coach endpoint. Feedback is advisory and does not affect scores.
+- In FOOTIQ Training → Ball Engine Lab, enter the Render base URL and check engine status.
+- The Record & Analyse Technique workflow runs MediaPipe Pose locally in the browser. The local review reports only pose-derived readings and their limitations; it does not upload the recording to a language-model API.
 
-## Resource guidance
-- Keep uploads short while testing. Ball tracking is synchronous and has a 200 MB upload limit; AI Coach accepts up to 60 MB.
-- The detector defaults to 1280px input. Benchmark full decode + inference + tracking + encode performance on your Render instance.
-- Raw ball velocity is in pixels/second. Real-world distance or speed needs camera calibration; do not present pixel speed as km/h.
+## Measurement limits
+- Ball tracking returns observed image coordinates and image-plane path summaries. Kalman-only predictions are not treated as observed detections.
+- The displayed m/s estimate in the attempt review assumes a 22 cm ball and is affected by camera perspective, ball size, motion blur and detection error. Treat it as approximate, not exact.
+- Exact real-world speed requires camera/scale calibration. Spin rate is not measured in this version. 3D trajectory is not reconstructed in this version.
+- A path-deviation index describes the 2D image path only. It is not proof of physical spin or a true 3D curl.
+- A sub-60-second response is a target for short clips, not a guarantee. Upload time, video duration, model warm-up and Render hardware affect latency.
 - A successful request proves the pipeline ran, not that model accuracy or technique grading is validated.
-- MediaPipe's CDN assets require an internet connection; the rest of the app's local assets are cached by the service worker.
+- MediaPipe's CDN assets require an internet connection.
 
 ## Licensing
 Ultralytics YOLO11 is AGPL-3.0 by default. If FOOTIQ is distributed as a closed-source product, review licensing implications before shipping.
