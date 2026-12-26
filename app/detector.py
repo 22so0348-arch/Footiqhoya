@@ -25,7 +25,7 @@ class FootballDetector:
                 "The service deliberately will not silently use generic COCO weights."
             )
         self.model = YOLO(weights)
-        self.imgsz = int(os.getenv('FOOTBALL_IMGSZ', '640'))
+        self.imgsz = int(os.getenv('FOOTBALL_IMGSZ', '512'))
         self.device = os.getenv('FOOTBALL_DEVICE') or None
         names = self.model.names
         names = names.values() if isinstance(names, dict) else names
