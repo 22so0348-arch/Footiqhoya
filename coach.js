@@ -42,7 +42,7 @@ function requestCoachAnalysis(rec){
   rec.coachResult={
     ok:true,observations,feedback,feedforward,
     strengths:[],
-    confidence:count>=3?'medium':'limited',
+    confidence:'limited',
     limitations,
     technique_score:null,
     source:'on-device MediaPipe Pose',
