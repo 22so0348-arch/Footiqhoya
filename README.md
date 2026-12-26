@@ -1,35 +1,27 @@
 # FOOTIQ
 
-FOOTIQ contains a static web frontend and a FastAPI football-analysis backend. The backend serves YOLO11/Kalman ball tracking and an advisory AI Coach video-review endpoint.
+FOOTIQ is a football training analysis app focused on **shooting and passing**. The current codebase contains a static web frontend, a FastAPI backend, a football-specific YOLO11 ball detector, and a Kalman tracker.
 
-## Render backend
+## Current analysis components
 
-Deploy this repository as a Docker web service using the included `Dockerfile`. The container starts `app.main:app`, which mounts both `POST /api/track` and `POST /api/coach/analyse`.
+- **On-device biomechanics:** MediaPipe Pose runs in the browser. It reports visible 2D pose-derived readings such as support-leg knee angle, trunk lean variation, peak foot speed relative to body length, and post-peak foot rise.
+- **Local coaching notes:** The frontend turns those measurements into an evidence-limited review. It does not call an external language-model API, invent a score, or claim that unmeasured body mechanics were observed.
+- **Ball tracking:** The FastAPI backend uses the football-specific YOLO11 checkpoint and Kalman association. Observed detections and Kalman-only predictions are kept separate.
+- **Ball measurements:** Current tracking coordinates and velocity are in pixels and pixels/second. Real-world km/h requires a calibrated camera/known scale. Spin requires trackable ball markings and suitable frame rate. A trustworthy 3D trajectory requires calibrated camera geometry or multiple synchronized views/depth data.
 
-Set these Render environment variables:
+## Important limitations
 
-- `OPENAI_API_KEY`: add the secret only in Render environment settings. Never put it in frontend code or GitHub.
-- `CORS_ORIGINS`: the exact Netlify site origin.
-- `FOOTBALL_MODEL_PATH`: optional; defaults to `models/football-yolo11s.pt`.
-- `FOOTIQ_VISION_MODEL`: optional; defaults to `gpt-6.1-terra`. Confirm that the model is enabled for the API project.
+A single ordinary video cannot guarantee exact ball speed, spin rate, or 3D trajectory. If calibration or visual evidence is missing, FOOTIQ must say “not measurable” rather than generate a number. Pose estimates are 2D approximations and are not validated coaching grades.
 
-OpenAI API usage is billed separately from a ChatGPT subscription. Get a parent or guardian's approval before enabling paid API usage.
+A sub-60-second target is a performance goal, not a guarantee for every upload. It depends on clip duration, resolution, model warm-up, network upload time, and backend hardware. The practical first target is a short, single-action clip (about 10–12 seconds) with a fixed camera and one player/ball clearly visible.
 
-## Netlify frontend
+## Backend
 
-Publish `index.html`, `ball.js`, `coach.js`, `sw.js`, the manifest and icon assets at the Netlify publish root. In FOOTIQ Training → Ball Engine Lab, enter the Render service base URL and check engine status. The URL is saved in that browser and reused by ball tracking and AI Coach.
+Deploy the repository as a Docker web service. The backend uses `app.main:app`. Set `FOOTBALL_MODEL_PATH` to the football-specific YOLO11 weights path if it differs from `models/football-yolo11s.pt`.
 
-The Record & Analyse Technique flow loads MediaPipe Pose from a version-pinned CDN and runs pose analysis on-device. It then sends the recorded clip and drill context to `POST /api/coach/analyse`. The AI review appears in the session log and result. It is advisory and never changes the numerical session score.
+## Frontend
 
-## Limits and validation
-
-- AI Coach samples up to eight frames. Fast contact details may be missed.
-- One camera angle can hide important movement details. The model should state when evidence is unclear.
-- MediaPipe measurements are approximate movement readings, not validated technique grades.
-- No automatic numerical technique grade is issued. Validate any future rubric against qualified coach-labelled footage before using it for scoring.
-- Keep clips short during testing. AI video analysis uses API credits.
-- A `ready` health status means the configured checkpoint file exists; it does not prove detector accuracy.
-- MediaPipe's CDN assets require an internet connection.
+Publish the root static files: `index.html`, `ball.js`, `coach.js`, `sw.js`, `manifest.json`, and icon assets. MediaPipe Pose is loaded from a version-pinned CDN and requires an internet connection.
 
 ## Local checks
 
