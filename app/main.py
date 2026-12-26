@@ -11,14 +11,13 @@ from fastapi.staticfiles import StaticFiles
 import cv2
 from .detector import FootballDetector
 from .tracker import BallTracker
-from coach_api import router as coach_router
 
-app = FastAPI(title='FOOTIQ Ball Engine', version='0.3.1')
-app.include_router(coach_router)
+app = FastAPI(title='FOOTIQ Ball Engine', version='0.4.0')
 origins = [x.strip() for x in os.getenv('CORS_ORIGINS', '*').split(',') if x.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=False,
                    allow_methods=['*'], allow_headers=['*'])
 MAX_BYTES = int(os.getenv('MAX_UPLOAD_MB', '200')) * 1024 * 1024
+MAX_ANALYSIS_SECONDS = int(os.getenv('MAX_ANALYSIS_SECONDS', '15'))
 UPLOAD_CHUNK_BYTES = 1024 * 1024
 OUTPUTS = Path(os.getenv('OUTPUT_DIR', '/tmp/footiq-ball-results'))
 OUTPUTS.mkdir(parents=True, exist_ok=True)
@@ -104,6 +103,11 @@ def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, g
         src.unlink(missing_ok=True)
         raise HTTPException(400, 'OpenCV could not read this video.')
     fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
+    frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+    duration_seconds = frame_count / fps if fps > 0 and frame_count > 0 else 0
+    if duration_seconds > MAX_ANALYSIS_SECONDS:
+        cap.release(); src.unlink(missing_ok=True)
+        raise HTTPException(413, f'For reliable fast analysis, use a single-action clip no longer than {MAX_ANALYSIS_SECONDS} seconds.')
     width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     if width <= 0 or height <= 0:
@@ -191,12 +195,39 @@ def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, g
         if not hist:
             continue
         speeds = [float(point.get('kalman_speed_px_s', 0.0)) for point in hist]
-        tracks.append({'track_id': tid, 'detections': hist,
-                       'mean_kalman_speed_px_s': round(sum(speeds) / len(speeds), 2),
-                       'peak_kalman_speed_px_s': round(max(speeds), 2),
-                       'observed_detection_count': len(hist),
-                       'first_frame': hist[0]['frame'],
-                       'last_frame': hist[-1]['frame']})
+        pts = sorted(hist, key=lambda point: point['frame'])
+        segments = []
+        turns = []
+        for a, b in zip(pts, pts[1:]):
+            dt = (b['frame'] - a['frame']) / fps
+            if dt <= 0:
+                continue
+            dx, dy = b['x'] - a['x'], b['y'] - a['y']
+            segments.append({'distance_px': (dx * dx + dy * dy) ** 0.5, 'dt': dt,
+                             'vx': dx / dt, 'vy': dy / dt})
+        path_px = sum(s['distance_px'] for s in segments)
+        chord_px = (((pts[-1]['x'] - pts[0]['x']) ** 2) +
+                    ((pts[-1]['y'] - pts[0]['y']) ** 2)) ** 0.5 if len(pts) > 1 else 0.0
+        for a, b in zip(segments, segments[1:]):
+            ma, mb = (a['vx'] ** 2 + a['vy'] ** 2) ** 0.5, (b['vx'] ** 2 + b['vy'] ** 2) ** 0.5
+            if ma > 1 and mb > 1:
+                dot = (a['vx'] * b['vx'] + a['vy'] * b['vy']) / (ma * mb)
+                turns.append(__import__('math').degrees(__import__('math').acos(max(-1.0, min(1.0, dot)))))
+        duration = (pts[-1]['frame'] - pts[0]['frame']) / fps if len(pts) > 1 else 0.0
+        tracks.append({
+            'track_id': tid, 'detections': hist,
+            'mean_kalman_speed_px_s': round(sum(speeds) / len(speeds), 2),
+            'peak_kalman_speed_px_s': round(max(speeds), 2),
+            'image_plane_path_length_px': round(path_px, 2),
+            'image_plane_chord_px': round(chord_px, 2),
+            'image_plane_curvature_ratio': round(max(0.0, min(1.0, 1.0 - chord_px / path_px)), 4) if path_px > 0 else None,
+            'mean_direction_change_deg': round(sum(turns) / len(turns), 2) if turns else None,
+            'observed_detection_count': len(hist),
+            'first_frame': hist[0]['frame'], 'last_frame': hist[-1]['frame'],
+            'real_world_speed': {'status': 'not_calibrated', 'unit': 'm/s'},
+            'spin_rate': {'status': 'not_measured', 'unit': 'rpm'},
+            'trajectory_3d': {'status': 'not_measured', 'unit': 'metres'}
+        })
     logger.info('track_request_complete job=%s total_seconds=%.2f include_video=%s', job, time.perf_counter() - request_started, include_video)
     return {'job_id': job, 'frames_processed': idx, 'fps': float(fps),
             'width': width, 'height': height,
@@ -210,6 +241,7 @@ def track_video(video: UploadFile = File(...), confidence: float = Query(0.18, g
             'tracks': tracks,
             'frame_points': frame_points if not include_video else [],
             'video_duration_seconds': round(idx / fps, 3),
+            'analysis_time_limit_seconds': MAX_ANALYSIS_SECONDS,
             'annotated_video_url': f'/api/result/{job}' if include_video else None}
 
 

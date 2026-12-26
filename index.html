@@ -1,365 +1,47 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>FOOTIQ Academy</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0a0a"><link rel="manifest" href="manifest.json">
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101311"><title>FOOTIQ | Football Performance Lab</title>
 <style>
-:root{--bg:#0a0a0a;--sf:#171917;--sf2:#222522;--g:#39ff14;--tx:#fff;--m:#9aa29a;--bad:#ff7a4d;--ln:#2a2e2a}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,sans-serif;padding-bottom:84px}
-#app{max-width:640px;margin:0 auto;padding:16px}h1{letter-spacing:3px;font-size:1.5rem;margin:8px 0 2px;color:var(--g)}h2{font-size:1.05rem;margin:20px 0 8px}
-.sub{color:var(--m);letter-spacing:2px;font-size:.7rem;text-transform:uppercase}.card{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:14px;margin:10px 0}
-.btn{background:var(--g);color:#000;border:0;border-radius:12px;padding:14px;font-weight:800;font-size:1rem;width:100%;cursor:pointer;letter-spacing:1px;margin:6px 0;min-height:48px}
-.btn.s{background:var(--sf2);color:var(--tx);font-weight:600;width:auto;padding:9px 14px;font-size:.85rem;min-height:40px;letter-spacing:0}.btn.o{background:none;border:2px solid var(--g);color:var(--g)}.btn:disabled{opacity:.5}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:14px;text-align:left;color:var(--tx);cursor:pointer;font-size:.95rem;font:inherit}.grid .tile b{display:block;font-size:1.5rem}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}.big2{font-size:2.8rem;font-weight:800;color:var(--g);line-height:1}.m{color:var(--m)}.bad{color:var(--bad)}.ok{color:var(--g)}.sm{font-size:.85rem}
-.bar{height:8px;background:var(--sf2);border-radius:6px;overflow:hidden;margin:3px 0 10px}.bar i{display:block;height:100%;background:var(--g)}
-nav{position:fixed;bottom:0;left:0;right:0;background:#101210;border-top:1px solid var(--ln);display:flex;padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;background:none;border:0;color:var(--m);padding:10px 2px;font-size:.68rem;cursor:pointer;min-height:56px}nav button.on{color:var(--g);font-weight:700}nav span{display:block;font-size:1.2rem}
-.stage{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:var(--ar,3/4);width:min(100%,calc(62vh*var(--arn,.75)));margin:0 auto}video,canvas{position:absolute;inset:0;width:100%;height:100%}
-#cd{pointer-events:none;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:6rem;font-weight:800;color:var(--g);text-shadow:0 0 20px #000}
-select,input[type=number],textarea,input[type=text]{background:var(--sf2);border:1px solid var(--ln);border-radius:8px;padding:10px;color:var(--tx);font:inherit;width:100%}select{width:auto}
-svg{width:100%}li{margin:4px 0}ol{padding-left:20px}input[type=range]{width:100%;accent-color:#39ff14}
-.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{background:var(--sf2);color:var(--tx);border:1px solid var(--ln);border-radius:20px;padding:9px 14px;cursor:pointer;font:inherit;min-height:40px}.chip.on{background:var(--g);color:#000;font-weight:700}
-.tag{display:inline-block;border:1px solid var(--ln);border-radius:8px;padding:2px 8px;font-size:.75rem;color:var(--m)}.back{background:none;border:0;color:var(--g);font:inherit;padding:8px 0;cursor:pointer}
-.dots{display:flex;gap:6px;justify-content:space-between}.dots div{flex:1;text-align:center;font-size:.7rem;color:var(--m)}.dots i{display:block;height:28px;border-radius:8px;background:var(--sf2);margin-bottom:3px;line-height:28px;font-style:normal;color:#000;font-weight:800}.dots i.on{background:var(--g)}
-details{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:10px 14px;margin:8px 0}summary{cursor:pointer;font-weight:600}
-.bd{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.bd div{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:10px 4px;text-align:center;font-size:.7rem;color:var(--m)}.bd div.on{color:var(--tx);border-color:var(--g)}.bd b{display:block;font-size:1.6rem;filter:grayscale(1);opacity:.4}.bd .on b{filter:none;opacity:1}
-label{display:block;margin:12px 0 4px;font-weight:600}
-</style></head><body><div id="app"></div><nav id="nv"></nav>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script><script src="ball.js"></script><script src="coach.js"></script>
+:root{--bg:#101311;--panel:#181d19;--panel2:#202720;--line:#303a32;--text:#f3f5f1;--muted:#a0aaa1;--lime:#b8e36b;--lime2:#d7f3a5;--amber:#e6b968;--red:#e17d75}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#29372a 0,transparent 38%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1050px;margin:auto;padding:22px 18px 70px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding:6px 0 18px}.brand{font-weight:900;letter-spacing:.16em;font-size:1.1rem}.brand span{color:var(--lime)}.eyebrow{color:var(--muted);font-size:.7rem;letter-spacing:.17em;text-transform:uppercase}.pill{border:1px solid #455444;border-radius:99px;padding:6px 11px;color:var(--lime2);font-size:.75rem}.hero{padding:32px 0 20px;display:grid;grid-template-columns:1.2fr .8fr;gap:25px;align-items:end}.hero h1{font-size:clamp(2rem,5vw,3.6rem);line-height:1.02;letter-spacing:-.045em;margin:10px 0 12px;max-width:650px}.hero p{color:var(--muted);max-width:590px;margin:0}.hero-stat{background:linear-gradient(145deg,#263128,#192019);border:1px solid #39463a;border-radius:18px;padding:20px}.hero-stat b{font-size:1.9rem;display:block;color:var(--lime2)}.layout{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{background:rgba(24,29,25,.94);border:1px solid var(--line);border-radius:18px;padding:19px;min-width:0}.panel h2{font-size:1rem;margin:0 0 5px}.muted{color:var(--muted)}.small{font-size:.82rem}.drop{margin-top:16px;border:1px dashed #60705f;border-radius:14px;background:#141a15;padding:25px 16px;text-align:center}.drop strong{display:block;margin:8px 0}.drop input{max-width:100%;color:var(--muted)}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.btn{border:0;border-radius:11px;padding:12px 17px;background:var(--lime);color:#172012;font-weight:800}.btn:disabled{opacity:.45;cursor:wait}.btn.secondary{background:#29332a;color:var(--text);border:1px solid #3b493c}.field{display:flex;flex-direction:column;gap:6px;margin-top:12px}.field label{font-size:.8rem;color:var(--muted)}select,input[type=text]{background:#111712;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px}.preview{width:100%;max-height:330px;background:#080b09;border-radius:12px;margin-top:14px;display:none}.status{margin-top:12px;padding:10px 12px;border-radius:10px;background:#202820;color:var(--muted);font-size:.85rem}.status.good{color:var(--lime2)}.status.bad{color:#ffaaa3}.results{display:none;margin-top:18px}.results-head{display:flex;align-items:end;justify-content:space-between;gap:10px;margin-bottom:12px}.results h2{font-size:1.25rem;margin:0}.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{background:#141a15;border:1px solid var(--line);border-radius:12px;padding:13px}.metric b{font-size:1.35rem;display:block;margin-top:4px}.metric span{font-size:.72rem;color:var(--muted)}.section{margin-top:14px}.section h3{font-size:.9rem;margin:0 0 8px}.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #2a332b}.row:last-child{border:0}.tag{font-size:.72rem;border:1px solid var(--line);border-radius:99px;padding:3px 8px;color:var(--muted)}.warning{color:var(--amber)}.goodtxt{color:var(--lime2)}.track{height:140px;background:#111712;border:1px solid var(--line);border-radius:12px;position:relative;overflow:hidden}.track svg{width:100%;height:100%}.foot{margin-top:18px;color:var(--muted);font-size:.75rem;line-height:1.6}.hide{display:none!important}@media(max-width:720px){.hero{grid-template-columns:1fr}.layout{grid-template-columns:1fr}.grid4{grid-template-columns:repeat(2,1fr)}.shell{padding:16px 13px 50px}}
+</style></head><body><main class="shell">
+<header class="top"><div class="brand">FOOT<span>IQ</span></div><div class="pill">FOOTBALL PERFORMANCE LAB</div></header>
+<section class="hero"><div><div class="eyebrow">See the movement. Understand the technique.</div><h1>Train with <span style="color:var(--lime)">evidence.</span></h1><p>Upload a short football clip to inspect ball movement and visible body mechanics. Measurements are separated from estimates, with limitations shown clearly.</p></div><div class="hero-stat"><div class="eyebrow">Analysis standard</div><b>Evidence first</b><span class="small muted">No invented speed, spin or 3D coordinates.</span></div></section>
+<section class="layout">
+<div class="panel"><div class="eyebrow">01 / Video input</div><h2>Choose your session clip</h2><p class="muted small">Best results: a steady camera, the full ball flight in frame, good light, and a clip under 15 seconds.</p>
+<div class="drop"><div style="font-size:1.7rem">↥</div><strong>Drop a video or choose a file</strong><input id="file" type="file" accept="video/*"></div>
+<video id="preview" class="preview" controls playsinline></video>
+<div class="field"><label for="mode">What are you analysing?</label><select id="mode"><option value="shooting">Shooting</option><option value="passing">Passing</option><option value="dribbling">Dribbling</option><option value="receiving">Receiving</option></select></div>
+<div class="field"><label for="kind">Your visual shot label (optional)</label><select id="kind"><option value="">Let the evidence guide the review</option><option>Curl / finesse</option><option>Power / driven</option><option>Knuckleball</option><option>Other / unsure</option></select></div>
+<div class="actions"><button class="btn" id="analyse" disabled>Analyse video</button><button class="btn secondary" id="clear">Clear</button></div>
+<div id="status" class="status" aria-live="polite">Choose a video to begin. The first version analyses a short clip using the connected football tracking service.</div>
+</div>
+<div class="panel"><div class="eyebrow">02 / Analysis coverage</div><h2>What this version can verify</h2>
+<div class="row"><span>Football detection + tracking</span><span class="tag goodtxt">Connected API</span></div>
+<div class="row"><span>Observed 2D ball path</span><span class="tag goodtxt">Available</span></div>
+<div class="row"><span>Pixel displacement / time</span><span class="tag goodtxt">Available</span></div>
+<div class="row"><span>Real-world speed</span><span class="tag warning">Needs calibration</span></div>
+<div class="row"><span>Spin rate</span><span class="tag warning">Not yet measurable</span></div>
+<div class="row"><span>3D trajectory</span><span class="tag warning">Needs calibrated views</span></div>
+<div class="row"><span>Biomechanical joint angles</span><span class="tag warning">Not yet validated here</span></div>
+<p class="foot">This interface does not pretend a 2D pixel path is a real-world trajectory. Camera movement, perspective, occlusion and frame rate affect every estimate.</p>
+</div></section>
+<section id="results" class="results">
+<div class="results-head"><div><div class="eyebrow">03 / Session report</div><h2>Ball tracking results</h2></div><span class="pill" id="coverage">Awaiting data</span></div>
+<div class="grid4">
+<div class="metric"><span>Actual detections</span><b id="detections">—</b></div><div class="metric"><span>Video frames processed</span><b id="frames">—</b></div><div class="metric"><span>Detection coverage</span><b id="coveragePct">—</b></div><div class="metric"><span>Mean image-plane speed</span><b id="pxSpeed">—</b></div>
+</div>
+<div class="panel section"><h3>Observed ball path (2D image coordinates)</h3><div id="path" class="track"><div class="muted small" style="padding:15px">The path appears here when the API returns detected ball centres.</div></div><div class="row"><span>Path length</span><b id="pathLength">—</b></div><div class="row"><span>Start-to-end displacement</span><b id="chord">—</b></div><div class="row"><span>Path deviation index</span><b id="deviation">—</b></div></div>
+<div class="panel section"><h3>Biomechanics review</h3><p class="muted small">No validated pose measurements were returned by the ball-tracking service. This version will not invent joint angles or identify a technical fault from ball tracking alone.</p><div id="coach" class="row"><span>Technique recommendation</span><b class="warning">Not enough pose evidence</b></div></div>
+<div class="foot">Interpretation: detection points are model observations. Any line connecting them is a visual summary, not a measured 3D flight path. Spin, true speed and 3D trajectory are not reported unless a future calibrated measurement pipeline is available.</div>
+</section>
+<footer class="foot">FOOTIQ · Prototype build · Use a clip you have permission to analyse. Video is sent to the configured analysis server for processing.</footer>
+</main>
 <script>
-/* ============ helpers ============ */
-const $=s=>document.querySelector(s),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0,r1=v=>Math.round(v*10)/10;
-const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const dk=t=>new Date(t).toLocaleDateString('en-CA'),today=()=>dk(Date.now());
-function wkStart(t){const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return dk(d)}
-
-/* ============ content: 4 categories, 5 criteria each ============ */
-const CAM_SIDE='Stand side-on, 4 to 5 m from the phone. Phone upright at hip height. Shoulders to feet must be in frame.',CAM_FRONT='Face the phone, 3 to 4 m away, upright at hip height. Shoulders to feet must be in frame.';
-const C={
-shooting:{n:'Shooting',i:'🎯',k4:'Power',k5:'Placement',cam:CAM_SIDE,ps:4.5,tk:['sup','pos','bal','spd','fol']},
-passing:{n:'Passing',i:'↗️',k4:'Weight of pass',k5:'Timing',cam:CAM_SIDE,ps:3,tk:['sup','pos','bal','spd','fol']},
-dribbling:{n:'Dribbling',i:'⚡',k4:'Close control',k5:'Change of direction',cam:CAM_FRONT,ps:2.5,tk:['pos','bal','spd']},
-receiving:{n:'Receiving',i:'🛡️',k4:'First-touch direction',k5:'Ball control',cam:CAM_FRONT,ps:2,tk:['sup','pos','bal','spd']}};
-const CK=Object.keys(C);
-const crit=c=>({acc:'Accuracy',con:'Consistency',tec:'Technique',c4:C[c].k4,c5:C[c].k5});
-const d=(id,c,n,lv,eq,sets,reps,rest,win,how)=>({id,c,n,lv,eq,sets,reps,rest,win,how});
-const D=[
-d('sh-acc','shooting','Target accuracy','Beginner','Ball, goal, 2 target markers',2,5,60,'Ball goes into the corner zone you called before the shot.',['Mark a target zone in each top corner of the goal (or on a wall).','Place the ball about 12 m out. Call your corner before every shot.','Plant beside the ball, strike through it with your laces, follow through at the target.']),
-d('sh-pow','shooting','Power shot','Intermediate','Ball, goal',3,5,60,'On target and struck hard (keeper would struggle to save it).',['Take 2 to 3 steps back and approach at a slight angle.','Plant your foot beside the ball, lock your ankle, hit the middle of the ball with your laces.','Drive your hips through and land on your kicking foot.']),
-d('sh-fin','shooting','Finesse shot','Intermediate','Ball, goal, cone as a defender',3,5,60,'Ball curls around the cone and ends inside the far post.',['Place a cone 3 m in front of the ball as a defender.','Open your body and strike with the inside of your foot.','Follow through across your body so the ball curls toward the far post.']),
-d('sh-first','shooting','First-time shot','Intermediate','Ball, goal, partner or rebound wall',3,5,60,'Shot taken first time (no extra touch) and on target.',['Have a partner pass or use a rebound wall.','Set your body early and do not take a touch.','Keep your head steady and strike through the ball.']),
-d('sh-vol','shooting','Volley','Advanced','Ball, goal, partner to toss',3,5,75,'Clean contact and the ball is on target.',['Partner tosses the ball underarm to waist height.','Watch the ball onto your foot, keep your knee over it.','Strike with your laces and keep your standing leg slightly bent.']),
-d('sh-weak','shooting','Weak-foot shooting','Beginner','Ball, goal',3,5,60,'On target using your weaker foot.',['Place the ball 10 m out, use only your weaker foot.','Plant beside the ball, strike with your laces, slow and clean beats fast and messy.','Log the session as weak foot below.']),
-d('pa-short','passing','Short passing','Beginner','Ball, wall or partner, 2 cones 5 m apart',3,10,45,'Pass reaches the target cone without extra touches to correct it.',['Stand 5 m from a wall or partner.','Use the inside of your foot, lock your ankle.','Pass to the target cone, receive and repeat.']),
-d('pa-long','passing','Long pass','Intermediate','Ball, target cone or partner about 30 m away',3,5,60,'Ball lands within 3 m of the target.',['Stand 30 m from the target.','Lean back slightly and strike the lower half of the ball with your laces.','Follow through high toward the target.']),
-d('pa-thru','passing','Through ball','Intermediate','Ball, 2 cones as a gate, runner cone',3,5,60,'Ball passes through the gate and arrives where a runner would reach it.',['Set a gate 10 m away with a runner cone behind it.','Pass with the inside of your foot, weight the ball so it keeps rolling.','Aim for the space ahead of the runner, not at them.']),
-d('pa-one','passing','One-touch passing','Intermediate','Ball, wall',3,10,45,'Return pass in one touch, back to the target zone.',['Stand 4 m from a wall.','Do not control the ball. Redirect it first time.','Keep your body open and balanced.']),
-d('pa-wall','passing','Wall pass (1-2)','Advanced','Ball, wall, cone as a defender',3,6,60,'Pass, run around the cone and receive the return in stride.',['Pass to the wall and sprint around the cone.','Receive the rebound in your stride.','Time your run so you collect the ball as you pass the cone.']),
-d('pa-weak','passing','Weak-foot passing','Beginner','Ball, wall',3,10,45,'Pass hits the target zone using your weaker foot.',['Stand 5 m from a wall.','Use only your weaker foot and the inside of the foot.','Log the session as weak foot below.']),
-d('dr-close','dribbling','Close control','Beginner','Ball, 5 m square marked with cones',3,5,45,'Ball stays within one stride of you for the whole run.',['Dribble inside the square with small touches.','Use both feet and all surfaces.','Keep your head up between touches.']),
-d('dr-cone','dribbling','Cone slalom','Beginner','6 cones, 1.5 m apart',3,5,45,'Run finished with no cone hit and the ball under control.',['Weave through the cones using inside and outside touches.','Stay low, keep the ball close.','Turn at the end and run it back.']),
-d('dr-speed','dribbling','Speed dribbling','Intermediate','Ball, 2 cones 20 m apart',3,4,60,'Ball never gets more than 2 strides away at speed.',['Push the ball slightly ahead and sprint onto it.','Use your laces for long touches, then shorter touches as you slow.','Keep your head up.']),
-d('dr-dir','dribbling','Direction changes','Intermediate','Ball, 4 cones in a zig-zag',3,6,45,'Sharp turn at each cone with the ball staying close.',['Approach each cone at speed.','Plant, drop your shoulder and cut the ball away with the inside or outside of your foot.','Accelerate out of the turn.']),
-d('dr-mast','dribbling','Ball mastery','Beginner','Ball',3,10,30,'One round is 10 touches in a row without losing control.',['Do toe taps, inside-outside rolls and sole drags in place.','Stay on your toes with a light touch.','Count touches. A round counts when you reach 10.']),
-d('dr-1v1','dribbling','1v1 attacking move','Advanced','Ball, 2 cones (one is the defender)',3,6,60,'Beat the cone with a move and burst past it, ball under control.',['Approach the defender cone at pace.','Use a feint such as a stepover or body fake.','Accelerate away with a push past the cone.']),
-d('rc-gnd','receiving','Ground-ball control','Beginner','Ball, wall',3,10,45,'Ball is under control in one touch, within a stride of you.',['Pass against a wall from 5 m.','Open your body and cushion the ball with the inside of your foot.','Take the first touch away from pressure.']),
-d('rc-air','receiving','Aerial-ball control','Intermediate','Ball, wall or partner',3,8,60,'Ball drops dead at your feet after the first touch.',['Throw or play the ball into the air.','Get your body behind the ball and relax the surface (foot, thigh or chest).','Withdraw the surface on contact to take the pace off.']),
-d('rc-dir','receiving','First-touch direction','Intermediate','Ball, wall, 2 cones as gates',3,8,45,'First touch goes through the gate you chose before the ball arrived.',['Set two gates 2 m to the left and right of you.','Call the gate before the pass arrives.','Direct the first touch through it with the inside or outside of your foot.']),
-d('rc-turn','receiving','Turn with the ball','Advanced','Ball, wall, cone',3,8,60,'Receive and turn in one movement, ball at your feet facing the other way.',['Check your shoulder before the ball arrives.','Receive across your body and turn around the cone.','Accelerate out of the turn.']),
-d('rc-cush','receiving','Cushion control','Beginner','Ball, partner or wall',3,10,45,'Ball stops within half a stride of the spot where it was received.',['Receive balls played to you at different speeds.','Pull the foot back on contact to absorb the pace.','Stay balanced and light on your toes.'])
-];
-const DR=id=>D.find(x=>x.id===id);
-const research=x=>x.c!=='shooting'?'':`<div class="card"><b>What published research says</b><ul class="sm"><li>For an instep kick, the standing foot is placed beside and slightly behind the ball (Shan and Zhang, 2011).</li><li>Power builds through the thigh, then the shin, then the foot. Preliminary data suggest accurate kicks use slower foot and ball speeds than maximum-power kicks (Kellis and Katis, 2007).</li><li>In recreational players, changing their natural approach angle did not improve penalty accuracy (Scurr and Hall, 2009).</li></ul><div class="m sm">General findings, mostly from lab studies of adults. They are not a diagnosis of your technique and have not been reviewed by a coach. Sources: Shan and Zhang 2011, Sports Med Arthrosc Rehabil Ther 3:23. Kellis and Katis 2007, J Sports Sci Med 6:154. Scurr and Hall 2009, J Sports Sci Med 8:230.</div></div>`;
-const LV=[[0,'Beginner'],[300,'Academy Player'],[800,'Rising Talent'],[1500,'Advanced Player'],[2500,'Elite Prospect']];
-
-/* ============ state ============ */
-let S=[],P={name:'',pos:'Striker',foot:'R',claimed:{}};
-try{S=JSON.parse(localStorage.getItem('footiq4_s')||'[]');P=Object.assign(P,JSON.parse(localStorage.getItem('footiq4_p')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('footiq4_s',JSON.stringify(S));localStorage.setItem('footiq4_p',JSON.stringify(P))}catch(e){}};
-const DB=()=>new Promise(r=>{try{const q=indexedDB.open('footiq4',1);q.onupgradeneeded=()=>q.result.createObjectStore('v');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
-async function vput(k,b){const x=await DB();if(x)x.transaction('v','readwrite').objectStore('v').put(b,k)}
-async function vget(k){const x=await DB();return new Promise(r=>{if(!x)return r(null);const q=x.transaction('v').objectStore('v').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})}
-
-/* ============ stats ============ */
-const isSelf=(s,k)=>k==='tec'||((k==='c4'||k==='c5')&&(!s.msrc||s.msrc[k]!=='ball'));
-const ovr=s=>{const v=Object.keys(s.sc).filter(k=>!isSelf(s,k)).map(k=>s.sc[k]);return r1(mean(v))};
-const crBar=(ss,k,l)=>{const v=ss.filter(s=>!isSelf(s,k)).map(s=>s.sc[k]);return v.length?bar(l,r1(mean(v))):bar(l+' (self-rated, not scored)',r1(mean(ss.map(s=>s.sc[k]))))};
-const catRating=c=>{const a=S.filter(s=>s.cat===c).slice(-5).map(ovr);return a.length?Math.round(mean(a)*10):null};
-const playerRating=()=>{const a=CK.map(catRating).filter(x=>x!=null);return a.length?Math.round(mean(a)):null};
-const weakCat=()=>{const u=CK.find(c=>catRating(c)==null);if(u)return u;return CK.slice().sort((a,b)=>catRating(a)-catRating(b))[0]};
-function streaks(){const ds=[...new Set(S.map(s=>dk(s.t)))].sort();let best=0,run=0,prev=null;ds.forEach(x=>{const t=new Date(x+'T00:00:00');run=prev&&Math.round((t-prev)/864e5)===1?run+1:1;prev=t;best=Math.max(best,run)});const set=new Set(ds);let t=new Date();t.setHours(0,0,0,0);if(!set.has(dk(t)))t.setDate(t.getDate()-1);let cur=0;while(set.has(dk(t))){cur++;t.setDate(t.getDate()-1)}return{cur,best}}
-function missions(){const td=today(),ws=wkStart(Date.now()),ts=S.filter(s=>dk(s.t)===td),wk=S.filter(s=>wkStart(s.t)===ws),wc=weakCat(),days=new Set(wk.map(s=>dk(s.t))).size,cats=new Set(wk.map(s=>s.cat)).size,att=wk.reduce((a,s)=>a+s.att,0);
- const m=(id,n,ok,xp,pr)=>({id,n,ok,xp,pr,got:!!P.claimed[id]});
- return{D:[m(td+'d1','Complete 2 sessions today',ts.length>=2,30,Math.min(ts.length,2)+'/2'),m(td+'d2','Train '+C[wc].n+' (your lowest area)',ts.some(s=>s.cat===wc),30,ts.some(s=>s.cat===wc)?'done':'0/1'),m(td+'d3','Score 7 or higher in a session',ts.some(s=>ovr(s)>=7),20,ts.some(s=>ovr(s)>=7)?'done':'0/1')],
- W:[m(ws+'w1','Train on 4 different days',days>=4,100,Math.min(days,4)+'/4'),m(ws+'w2','Train all 4 categories',cats>=4,80,Math.min(cats,4)+'/4'),m(ws+'w3','Log 100 attempts',att>=100,80,Math.min(att,100)+'/100')]}}
-const xpTotal=()=>S.reduce((a,s)=>a+s.xp,0)+Object.values(P.claimed).reduce((a,b)=>a+b,0);
-function level(){const x=xpTotal();let i=0;LV.forEach((l,k)=>{if(x>=l[0])i=k});const nx=LV[i+1];return{i,n:LV[i][1],x,nx:nx?nx[0]:null,pr:nx?(x-LV[i][0])/(nx[0]-LV[i][0]):1}}
-function badges(){const st=streaks(),att=S.reduce((a,s)=>a+s.att,0);return[['🌱','First session',S.length>=1],['🔥','3-day streak',st.best>=3],['🚀','7-day streak',st.best>=7],['🌍','All-rounder',CK.every(c=>S.some(s=>s.cat===c))],['🦶','Weak-foot work (5)',S.filter(s=>s.weak).length>=5],['🎯','Sharpshooter (9+ accuracy)',S.some(s=>s.cat==='shooting'&&s.sc.acc>=9)],['💯','100 attempts',att>=100],['⭐','Session score 8+',S.some(s=>ovr(s)>=8)]]}
-function plan(){const wc=weakCat(),rest=CK.filter(c=>c!==wc),doy=Math.floor((Date.now()-new Date(new Date().getFullYear(),0,0))/864e5),cs=[wc,rest[doy%3],rest[(doy+1)%3]];return cs.map((c,i)=>{const ds=D.filter(x=>x.c===c);return ds[(doy+i)%ds.length]})}
-
-/* ============ small UI pieces ============ */
-const bar=(l,v)=>`<div class="row sp"><span>${esc(l)}</span><b>${v}/10</b></div><div class="bar"><i style="width:${v*10}%"></i></div>`;
-const row=s=>`<button class="tile card" style="width:100%;margin:6px 0" onclick="go('res',{sid:${s.id}})"><div class="row sp"><span><b style="font-size:1rem">${esc(DR(s.drill).n)}</b><div class="m sm">${new Date(s.t).toLocaleString()}</div></span><span class="big2" style="font-size:1.7rem">${ovr(s)}</span></div></button>`;
-function radar(){const cx=150,cy=112,R=78,ax=[[0,-1],[1,0],[0,1],[-1,0]],pt=(k,v)=>`${cx+ax[k][0]*R*v/100},${cy+ax[k][1]*R*v/100}`;
- const rings=[25,50,75,100].map(v=>`<polygon points="${[0,1,2,3].map(k=>pt(k,v)).join(' ')}" fill="none" stroke="#2a2e2a"/>`).join(''),
- vals=CK.map(c=>catRating(c)||0),poly=`<polygon points="${vals.map((v,k)=>pt(k,v)).join(' ')}" fill="rgba(57,255,20,.25)" stroke="#39ff14" stroke-width="2.5"/>`,
- lab=CK.map((c,k)=>{const x=cx+ax[k][0]*(R+14),y=cy+ax[k][1]*(R+16)+4,a=k===1?'start':k===3?'end':'middle';return`<text x="${x}" y="${y}" fill="#fff" font-size="11" text-anchor="${a}">${C[c].n} ${catRating(c)??'–'}</text>`}).join('');
- return`<svg viewBox="-50 0 400 230" role="img" aria-label="Skill radar: ${CK.map(c=>C[c].n+' '+(catRating(c)??'no data')).join(', ')}">${rings}${poly}${lab}</svg>`}
-function trend(){const p=S.slice(-20).map(ovr);if(p.length<2)return'<div class="m sm">Log 2 or more sessions to see your trend.</div>';const pts=p.map((v,i)=>`${30+i*260/(p.length-1)},${130-v*11}`).join(' ');return`<svg viewBox="0 0 300 150" role="img" aria-label="Session score trend, latest ${p[p.length-1]} out of 10"><text x="2" y="24" fill="#9aa29a" font-size="10">10</text><text x="8" y="134" fill="#9aa29a" font-size="10">0</text><line x1="30" y1="20" x2="290" y2="20" stroke="#2a2e2a"/><line x1="30" y1="130" x2="290" y2="130" stroke="#2a2e2a"/><polyline points="${pts}" fill="none" stroke="#39ff14" stroke-width="3"/></svg>`}
-
-/* ============ navigation ============ */
-const NAV=[['home','🏠','Home'],['train','🏋️','Training'],['prog','📈','Progress'],['chal','🏆','Challenges'],['prof','👤','Profile']],ACT={home:'home',train:'train',cat:'train',drill:'train',rec:'train',ball:'train',balltest:'train',rev:'train',log:'train',res:'train',prog:'prog',chal:'chal',prof:'prof'};
-let cur='home',T=null,B=null,BS={on:false};
-function go(p,a){stop();cur=p;$('#nv').innerHTML=NAV.map(n=>`<button class="${n[0]===ACT[p]?'on':''}" ${n[0]===ACT[p]?'aria-current="page"':''} onclick="go('${n[0]}')"><span>${n[1]}</span>${n[2]}</button>`).join('');$('#app').innerHTML=(V[p]||V.home)(a||{});window.scrollTo(0,0)}
-const V={};
-
-/* ---- Home ---- */
-V.home=()=>{const lv=level(),st=streaks(),pr=playerRating(),ms=missions(),pl=plan(),td=S.filter(s=>dk(s.t)===today()),ws=wkStart(Date.now()),wk=new Set(S.filter(s=>wkStart(s.t)===ws).map(s=>dk(s.t))).size,
- week=[...Array(7)].map((_,i)=>{const t=new Date();t.setHours(0,0,0,0);t.setDate(t.getDate()-6+i);return[t.toLocaleDateString('en',{weekday:'narrow'}),S.some(s=>dk(s.t)===dk(t))]}),open=[...ms.D,...ms.W].filter(x=>!x.ok).slice(0,2);
- return`<h1>FOOTIQ</h1><div class="sub">${esc(P.name||'Player')} · ${esc(P.pos)} · ${esc(lv.n)}</div>
-${P.name?'':`<div class="card"><b>Set up your player profile</b><div class="m sm">Add your name, position and stronger foot.</div><button class="btn s" onclick="go('prof')">Open profile</button></div>`}
-<div class="card row sp"><div><div class="m sm">Overall rating</div><div class="big2">${pr??'–'}</div></div><div style="flex:1;min-width:150px"><div class="row sp sm"><span>Level ${lv.i+1}: ${esc(lv.n)}</span><span>${lv.x} XP</span></div><div class="bar"><i style="width:${Math.round(lv.pr*100)}%"></i></div><div class="m sm">${lv.nx?(lv.nx-lv.x)+' XP to next level':'Top level reached'} · 🔥 ${st.cur}-day streak</div></div></div>
-<div class="m sm">Your rating is a personal index built from measured and counted scores in your own sessions. It is not compared with other players or any standard.</div><div class="card"><div class="row sp"><b>This week</b><span class="m sm">${wk} of 4 training days</span></div><div class="bar"><i style="width:${Math.min(100,wk*25)}%"></i></div><div class="dots">${week.map(w=>`<div><i class="${w[1]?'on':''}">${w[1]?'✓':''}</i>${w[0]}</div>`).join('')}</div></div>
-<h2>Today's training plan</h2>${pl.map(x=>{const dn=td.some(s=>s.drill===x.id);return`<button class="tile card" style="width:100%;margin:6px 0" onclick="go('drill',{id:'${x.id}'})"><div class="row sp"><span><b style="font-size:1rem">${esc(x.n)}</b><div class="m sm">${C[x.c].i} ${C[x.c].n} · ${x.sets}×${x.reps} · ${x.lv}</div></span><b class="${dn?'ok':'m'}">${dn?'✓ Done':'›'}</b></div></button>`}).join('')}
-<h2>Today's completed sessions</h2>${td.slice().reverse().map(row).join('')||'<div class="card m">Nothing logged yet today.</div>'}
-<h2>Upcoming challenges</h2>${open.map(x=>`<div class="card row sp"><span>${esc(x.n)}</span><b class="m">${x.pr} · +${x.xp} XP</b></div>`).join('')||'<div class="card m">All current challenges complete.</div>'}
-<button class="btn o" onclick="go('chal')">All challenges and badges</button>`};
-
-/* ---- Training ---- */
-V.train=()=>`<h1>TRAINING</h1><div class="sub">Choose a skill</div><div class="grid" style="margin-top:12px">${CK.map(c=>`<button class="tile" onclick="go('cat',{c:'${c}'})"><b>${C[c].i}</b>${C[c].n}<div class="m sm">${catRating(c)??'–'} rating · ${D.filter(x=>x.c===c).length} drills</div></button>`).join('')}</div>
-<button class="btn o" onclick="go('balltest')">⚽ TEST YOLO11 BALL DETECTION</button><div class="card m sm" style="margin-top:16px">Each session records five criteria out of 10: Accuracy, Consistency, Technique and two skill-specific ones. Only measured or counted criteria count toward your score. Your own ratings are shown but not counted.</div>`;
-V.cat=a=>`<button class="back" onclick="go('train')">‹ Training</button><h1>${C[a.c].i} ${C[a.c].n.toUpperCase()}</h1><div class="sub">Extra criteria: ${C[a.c].k4} · ${C[a.c].k5}</div>${D.filter(x=>x.c===a.c).map(x=>{const b=S.filter(s=>s.drill===x.id);return`<button class="tile card" style="width:100%" onclick="go('drill',{id:'${x.id}'})"><div class="row sp"><span><b style="font-size:1rem">${esc(x.n)}</b><div class="m sm">${x.lv} · ${x.sets} sets × ${x.reps}</div></span><span class="m sm">${b.length?'best '+Math.max(...b.map(ovr)):'new'} ›</span></div></button>`}).join('')}`;
-V.drill=a=>{const x=DR(a.id),b=S.filter(s=>s.drill===x.id),c=C[x.c];return`<button class="back" onclick="go('cat',{c:'${x.c}'})">‹ ${c.n}</button><h1 style="font-size:1.3rem">${esc(x.n.toUpperCase())}</h1>
-<div class="row"><span class="tag">${x.lv}</span><span class="tag">${c.i} ${c.n}</span></div>
-<div class="card"><div class="row sp"><span>Suggested: <b>${x.sets}</b> sets × <b>${x.reps}</b> attempts</span><span>Rest <b>${x.rest}s</b></span></div><div class="m sm" style="margin-top:6px">Equipment: ${esc(x.eq)}</div><div style="margin-top:8px"><b>Success =</b> ${esc(x.win)}</div></div>
-<div class="card"><b>Instructions</b><ol>${x.how.map(h=>`<li>${esc(h)}</li>`).join('')}</ol><div class="m sm">General coaching cues, not reviewed by a coach. No demo video yet.</div></div>${research(x)}
-<div class="card row sp"><span class="m sm">${b.length?`Last ${ovr(b[b.length-1])} · Best ${Math.max(...b.map(ovr))} · ${b.length} sessions`:'No sessions yet'}</span><button class="btn s" onclick="rest(${x.rest})">Rest timer ${x.rest}s</button></div><div id="rt" class="big2" style="text-align:center;font-size:2rem"></div>
-<button class="btn" onclick="T=null;B=null;go('log',{id:'${x.id}'})">LOG THIS SESSION</button><button class="btn o" onclick="go('rec',{id:'${x.id}'})">RECORD AND ANALYSE TECHNIQUE (camera)</button>${x.c==='receiving'?'<div class="m sm">Ball tracking is not available for receiving yet.</div>':`<button class="btn o" onclick="B=null;go('balltest')">OPEN AI BALL-TRACKING TEST LAB</button>`}`};
-let rtI=null;function rest(n){clearInterval(rtI);const e=$('#rt');e.textContent=n;rtI=setInterval(()=>{n--;const e=$('#rt');if(!e||cur!=='drill'){clearInterval(rtI);return}e.textContent=n>0?n:'GO!';if(n<=0){clearInterval(rtI);try{navigator.vibrate&&navigator.vibrate(300)}catch(_){}}},1000)}
-
-/* ---- Log session (manual scoring + statistics) ---- */
-function bmeas(x){const b=B&&B.id===x.id?B:null,r={};if(!b)return r;
- if(b.kind==='close'){r.c4=b.cc.score;return r}
- const m=b.att.filter(a=>!a.manual);
- if(x.c==='shooting'&&b.side&&m.length)r.c4=r1(mean(m.map(a=>clamp((a.peakMs-8)/16,0,1)*10)));
- if(x.c==='shooting'&&b.tgt&&m.length)r.c5=r1(mean(m.map(a=>10*(1-clamp(a.norm/3,0,1)))));
- return r}
-V.log=a=>{const x=DR(a.id),c=C[x.c],cam=T&&T.id===x.id,b=B&&B.id===x.id?B:null,bm=bmeas(x),ba=b&&b.kind==='att';
-const sl=(k,l,v)=>bm[k]!=null?`<div class="card"><b>${esc(l)}: ${bm[k]}/10</b> <span class="tag">measured by ball tracking</span><div class="m sm">${k==='c4'&&b.kind==='close'?`Ball stayed within 0.8 leg-lengths of your feet in ${Math.round(b.cc.within*100)}% of frames.`:k==='c4'?'From the ball\'s measured lateral speed (a minimum estimate). The 8 to 24 m/s scale is a reference, not calibrated.':'From how far each shot ended from the centre of your target.'}</div></div>`:`<label>${esc(l)} (your own rating, not counted in the score): <span id="v${v}">5</span>/10</label><input type="range" min="1" max="10" value="5" id="${k}" oninput="$('#v${v}').textContent=this.value">`;
-return`<button class="back" onclick="go('drill',{id:'${x.id}'})">‹ ${esc(x.n)}</button><h1 style="font-size:1.3rem">LOG SESSION</h1><div class="sub">${esc(x.n)}</div>
-<label>Foot used</label><div class="chips" id="ft"><button class="chip ${P.foot==='R'?'on':''}" data-v="R" onclick="pick(this)">Right foot</button><button class="chip ${P.foot==='L'?'on':''}" data-v="L" onclick="pick(this)">Left foot</button></div>
-${ba?`<div class="card"><b>${b.att.filter(q=>q.hit).length} of ${b.att.length} attempts successful</b> <span class="tag">ball tracking${b.corr?', '+b.corr+' corrected by you':''}</span><div class="m sm">Attempts are grouped into sets of ${x.reps}.</div></div>`:`<label>Successful attempts in each set (out of ${x.reps})</label><div class="m sm">Success = ${esc(x.win)}</div><div class="grid" style="margin-top:8px">${[...Array(x.sets)].map((_,i)=>`<div>Set ${i+1}<input type="number" inputmode="numeric" min="0" max="${x.reps}" value="0" id="s${i}" aria-label="Successful attempts in set ${i+1}"></div>`).join('')}</div>`}
-${sl('c4',c.k4,4)}${sl('c5',c.k5,5)}
-${cam?`<div class="card"><b>Camera movement readings saved</b> <span class="tag">measurements, not scored</span><div class="m sm">They appear on the result screen.</div></div><div id="coach-panel">${coachMarkup(T)}</div>`:''}<label>Technique (your own rating, not counted in the score): <span id="vt">5</span>/10</label><input type="range" min="1" max="10" value="5" id="tec" oninput="$('#vt').textContent=this.value">
-<label>Journal note (optional)</label><textarea id="note" rows="3" maxlength="300" placeholder="How did it feel? What worked?"></textarea>
-<button class="btn" style="margin-top:14px" onclick="saveS('${x.id}')">COMPLETE SESSION</button>`};
-function pick(b){b.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));b.classList.add('on')}
-async function saveS(id){const x=DR(id),cam=T&&T.id===id,camRec=cam?T:null,b=B&&B.id===id?B:null,ba=b&&b.kind==='att',bm=bmeas(x);let sets,att,ok,rates;
- if(ba){const hs=b.att.map(q=>q.hit?1:0),ch=[];sets=[];for(let i=0;i<hs.length;i+=x.reps){const c=hs.slice(i,i+x.reps);sets.push(c.reduce((p,q)=>p+q,0));ch.push(c.length)}att=hs.length;ok=hs.reduce((p,q)=>p+q,0);rates=sets.map((v,i)=>v/ch[i])}
- else{sets=[...Array(x.sets)].map((_,i)=>clamp(Math.round(+$('#s'+i).value||0),0,x.reps));att=x.sets*x.reps;ok=sets.reduce((p,q)=>p+q,0);rates=sets.map(v=>v/x.reps)}
- const sd=Math.sqrt(mean(rates.map(r=>(r-mean(rates))**2))),acc=r1(ok/att*10),con=r1(clamp(mean(rates)*10*(1-.5*clamp(sd/.3)),0,10)),tec=+$('#tec').value,foot=$('#ft .on').dataset.v,prev=S.filter(s=>s.drill===id).map(ovr),
- sc={acc,con,tec,c4:bm.c4!=null?bm.c4:+$('#c4').value,c5:bm.c5!=null?bm.c5:+$('#c5').value},o=r1(mean(Object.values(sc))),pb=prev.length&&o>Math.max(...prev),
- msrc={acc:ba?'ball':'log',c4:bm.c4!=null?'ball':'self',c5:bm.c5!=null?'ball':'self'},
- ball=ba?{att:b.att.map(q=>({h:q.hit?1:0,v:q.peakMs,o:q.outsideCm,m:q.manual?1:0})),side:b.side,tgt:b.tgt,corr:b.corr}:b&&b.kind==='close'?{within:b.cc.within,median:b.cc.median}:null,
- s={id:Date.now(),t:Date.now(),drill:id,cat:x.c,foot,weak:foot!==P.foot,sets,att,ok,sc,msrc,ball,tsrc:'self',read:cam?T.rd:null,coach:cam?(camRec.coachResult||null):null,note:$('#note').value.trim(),vid:!!(cam&&T.sv),pb,prev:prev.length?prev[prev.length-1]:null,xp:30+Math.round(o*6)+(pb?15:0)};
- S.push(s);if(camRec)camRec.sessionId=s.id;save();if(cam&&T.sv)await vput(s.id,T.blob);T=null;B=null;go('res',{sid:s.id})}
-function readCard(s){const prev=S.filter(q=>q.drill===s.drill&&q.id<s.id&&q.read).slice(-1)[0];return`<div class="card"><b>Movement readings from the camera</b><div style="height:6px"></div>${Object.keys(s.read).map(k=>{const d=prev&&prev.read[k]!=null?r1(s.read[k]-prev.read[k]):null;return`<div class="row sp sm"><span>${RD[k][0]}</span><span><b>${s.read[k]}</b> ${RD[k][1]}${d!=null?` <span class="m">(${d>=0?'+':''}${d} vs last)</span>`:''}</span></div>`}).join('')}<div class="m sm" style="margin-top:6px">These are measurements, not grades. One phone camera is only approximate and the numbers change with camera position, so compare only recordings made from the same spot.</div></div>`}
-const lbl=(s,k)=>{const m=s.msrc||{};if(k==='tec')return s.tsrc==='cam'?'camera':'self-rated';if(k==='acc'||k==='con')return m[k==='con'?'acc':'acc']==='ball'?'ball tracking':'your count';return m[k]==='ball'?'ball tracking':'self-rated'};
-V.res=a=>{const s=S.find(x=>x.id===a.sid);if(!s)return V.home();const x=DR(s.drill),o=ovr(s),cr=crit(s.cat);setTimeout(async()=>{if(!s.vid)return;const b=await vget(s.id),v=$('#rp');if(b&&v)v.src=URL.createObjectURL(b)},50);
- return`<h1 style="font-size:1.3rem">${esc(x.n.toUpperCase())}</h1><div class="card"><div class="big2">${o}<span class="m" style="font-size:1rem">/10</span></div>${s.pb?'<div class="ok"><b>New personal best!</b></div>':''}${s.prev!=null?`<div class="${o>=s.prev?'ok':'bad'}">${o>=s.prev?'+':''}${r1(o-s.prev)} vs previous session (${s.prev})</div>`:'<div class="m">First session of this drill.</div>'}<div class="m sm">${s.ok} of ${s.att} successful · +${s.xp} XP${s.weak?' · weak foot':''}</div></div>
-<div class="card"><b>Scored criteria</b><div style="height:8px"></div>${Object.entries(s.sc).filter(([k])=>!isSelf(s,k)).map(([k,v])=>bar(cr[k]+' ('+lbl(s,k)+')',v)).join('')}<div class="m sm">Only these are counted in your session score and ratings.</div></div>
-<div class="card"><b>Your own ratings (not counted)</b><div style="height:8px"></div>${Object.entries(s.sc).filter(([k])=>isSelf(s,k)).map(([k,v])=>bar(cr[k]+' (self-rated)',v)).join('')}<div class="m sm">Kept as a journal. The app cannot measure these yet.</div></div>
-${s.read?readCard(s):''}\n${s.coach?'<div id="coach-result">'+coachCard(s.coach)+'</div>':(s.vid?'<div id="coach-result"></div>':'')}
-${s.ball&&s.ball.att?`<div class="card"><b>Tracked attempts</b>${s.ball.att.map((q,i)=>`<div class="row sp sm"><span>#${i+1} ${q.h?'✓ Hit':'✗ Miss'}${q.m?' (added by you)':''}</span><span class="m">${q.v!=null&&s.ball.side?q.v+' m/s min. lateral':''}${s.ball.tgt&&!q.m&&!q.h?' '+q.o+' cm outside target':''}</span></div>`).join('')}${s.ball.corr?`<div class="m sm" style="margin-top:6px">You corrected ${s.ball.corr} of the tracker's results.</div>`:''}</div>`:''}
-${s.note?`<div class="card"><b>Journal</b><div>${esc(s.note)}</div></div>`:''}
-${s.vid?`<div class="card"><b>Replay</b><video id="rp" controls playsinline style="position:static;width:100%;height:auto;border-radius:10px"></video><div class="row" style="margin-top:6px">${[.1,.25,.5,1].map(r=>`<button class="btn s" onclick="$('#rp').playbackRate=${r}">${r}x</button>`).join('')}</div></div>`:''}
-<button class="btn" onclick="go('drill',{id:'${s.drill}'})">TRAIN AGAIN</button><button class="btn o" onclick="go('home')">HOME</button>`};
-
-/* ---- Progress ---- */
-V.prog=()=>{const pr=playerRating(),ws=t=>S.filter(s=>Date.now()-s.t<t*864e5),av=a=>a.length?r1(mean(a.map(ovr))):'–',rated=CK.filter(c=>catRating(c)!=null);
- const cr=[];CK.forEach(c=>{const ss=S.filter(s=>s.cat===c);if(ss.length)Object.entries(crit(c)).forEach(([k,l])=>{const v=ss.filter(s=>!isSelf(s,k)).map(s=>s.sc[k]);if(v.length)cr.push([c,l,mean(v)])})});cr.sort((a,b)=>a[2]-b[2]);
- const days28=new Set(S.filter(s=>Date.now()-s.t<28*864e5).map(s=>dk(s.t))).size,pb={};S.forEach(s=>{if(!pb[s.drill]||ovr(s)>ovr(pb[s.drill]))pb[s.drill]=s});
- const wf=S.filter(s=>s.weak),df=S.filter(s=>!s.weak),cmp=D.map(x=>{const a=S.filter(s=>s.drill===x.id);if(a.length<2)return'';const f=ovr(a[0]),l=ovr(a[a.length-1]);return`<div class="card row sp"><span>${esc(x.n)}</span><span>${f} → ${l} <b class="${l>=f?'ok':'bad'}">(${l>=f?'+':''}${r1(l-f)})</b></span></div>`}).join('');
- return`<h1>PROGRESS</h1><div class="card row sp"><div><div class="m sm">Overall rating</div><div class="big2">${pr??'–'}</div></div><div class="m sm">Personal index: average of your last 5<br>scored sessions per skill, out of 100.<br>Not compared with other players.</div></div>
-<div class="card"><div class="sub">Skill radar</div>${radar()}</div>
-<div class="card"><div class="row sp"><span>This week</span><b>${av(ws(7))} avg · ${ws(7).length} sessions</b></div><div class="row sp"><span>This month</span><b>${av(ws(30))} avg · ${ws(30).length} sessions</b></div><div class="row sp"><span>Training consistency</span><b>${days28} of last 28 days</b></div></div>
-<div class="card"><div class="sub">Session score trend</div>${trend()}</div>
-<div class="card"><div class="row sp"><span>Strongest skill</span><b class="ok">${rated.length?C[rated.slice().sort((a,b)=>catRating(b)-catRating(a))[0]].n:'–'}</b></div><div class="row sp"><span>Needs improvement</span><b class="bad">${rated.length?C[rated.slice().sort((a,b)=>catRating(a)-catRating(b))[0]].n:'–'}</b></div>${cr.length?`<div class="m sm" style="margin-top:6px">Weakest criterion: <b style="color:#fff">${C[cr[0][0]].n}: ${esc(cr[0][1])}</b> (avg ${r1(cr[0][2])}/10)</div>`:''}</div>
-<h2>Criteria by skill</h2>${CK.map(c=>{const ss=S.filter(s=>s.cat===c);return`<details><summary>${C[c].i} ${C[c].n} ${catRating(c)??'–'}</summary><div style="margin-top:10px">${ss.length?Object.entries(crit(c)).map(([k,l])=>crBar(ss,k,l)).join(''):'<span class="m">No sessions yet.</span>'}</div></details>`}).join('')}
-<h2>Weak-foot tracker</h2><div class="card">${wf.length?`<div class="row sp"><span>Dominant foot (${df.length} session${df.length===1?"":"s"})</span><b>${df.length?r1(mean(df.map(s=>s.sc.acc))):'–'} accuracy</b></div><div class="row sp"><span>Weak foot (${wf.length} session${wf.length>1?"s":""})</span><b>${r1(mean(wf.map(s=>s.sc.acc)))} accuracy</b></div>`:'<span class="m">No weak-foot sessions yet. Choose your weaker foot when logging.</span>'}</div>
-<h2>Personal records</h2>${Object.values(pb).map(s=>`<div class="card row sp"><span>${esc(DR(s.drill).n)}</span><b class="ok">${ovr(s)}</b></div>`).join('')||'<div class="m">None yet.</div>'}
-${cmp?`<h2>First vs latest</h2>${cmp}`:''}
-<h2>Journal</h2>${S.filter(s=>s.note).slice(-5).reverse().map(s=>`<div class="card"><div class="m sm">${new Date(s.t).toLocaleDateString()} · ${esc(DR(s.drill).n)}</div>${esc(s.note)}</div>`).join('')||'<div class="m">Notes you add when logging appear here.</div>'}
-<h2>History</h2>${S.slice().reverse().slice(0,30).map(row).join('')||'<div class="card m">No sessions yet.</div>'}`};
-
-/* ---- Challenges ---- */
-const mrow=m=>`<div class="card row sp"><span>${esc(m.n)}<div class="m sm">${m.pr} · +${m.xp} XP</div></span>${m.got?'<b class="ok">✓ Claimed</b>':m.ok?`<button class="btn s" style="background:var(--g);color:#000" onclick="claim('${m.id}',${m.xp})">Claim</button>`:'<span class="m">In progress</span>'}</div>`;
-function claim(id,xp){P.claimed[id]=xp;save();go('chal')}
-V.chal=()=>{const lv=level(),ms=missions(),st=streaks();return`<h1>CHALLENGES</h1><div class="card"><div class="row sp"><b>Level ${lv.i+1}: ${esc(lv.n)}</b><span>${lv.x} XP</span></div><div class="bar"><i style="width:${Math.round(lv.pr*100)}%"></i></div><div class="m sm">🔥 Streak ${st.cur} days · best ${st.best}</div><div class="m sm" style="margin-top:6px">${LV.map((l,i)=>`${i+1} ${l[1]}`).join(' · ')}</div></div>
-<div class="m sm">XP, levels, streaks and badges are game points to keep you training. They are not a measure of football skill.</div><h2>Daily missions</h2>${ms.D.map(mrow).join('')}<h2>Weekly challenges</h2>${ms.W.map(mrow).join('')}
-<h2>Achievement badges</h2><div class="bd">${badges().map(b=>`<div class="${b[2]?'on':''}"><b>${b[0]}</b>${b[1]}${b[2]?'':'<br>locked'}</div>`).join('')}</div>`};
-
-/* ---- Profile ---- */
-V.prof=()=>`<h1>PROFILE</h1><label for="pn">Name</label><input type="text" id="pn" maxlength="30" value="${esc(P.name)}" onchange="P.name=this.value.trim();save()"><label for="pp">Position</label><select id="pp" onchange="P.pos=this.value;save()">${['Striker','Winger','Midfielder','Defender','Goalkeeper'].map(x=>`<option ${x===P.pos?'selected':''}>${x}</option>`).join('')}</select><label for="pf">Stronger foot</label><select id="pf" onchange="P.foot=this.value;save()"><option value="R" ${P.foot==='R'?'selected':''}>Right</option><option value="L" ${P.foot==='L'?'selected':''}>Left</option></select>
-<div class="card" style="margin-top:18px"><b>Your data</b><div class="m sm">Everything is stored on this device only. ${S.length} sessions saved.</div><div class="row" style="margin-top:8px"><button class="btn s" onclick="exp()">Export data</button><button class="btn s" onclick="if(confirm('Delete all sessions and progress on this device?')){S=[];P.claimed={};save();indexedDB.deleteDatabase('footiq4');go('prof')}">Reset all data</button></div></div>
-<div class="card m sm"><b style="color:#fff">How scoring works</b><br>Only measured or counted criteria count toward your score. Accuracy and Consistency come from your attempt counts, or from ball tracking when you use it. The previous colour-and-shape ball tracker is experimental and is not a validated AI detector. The new YOLO11 test lab is separate; its outputs must not affect player scores until real-footage validation is complete. Technique, and any criterion the app cannot measure, is your own rating: it is shown but not counted.<br><br><b style="color:#fff">Camera readings</b> (knee angle, trunk lean, foot speed) are measurements from body pose, with no pass or fail. The app does not grade technique because no validated scale exists yet.<br><br><b style="color:#fff">Limits:</b> ball tracking uses colour and shape and has only been tested on synthetic video. Drill cues are general coaching practice, not reviewed by a coach. The few research findings shown are cited with their sources.</div>`;
-function exp(){const b=new Blob([JSON.stringify({profile:P,sessions:S},null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='footiq-data.json';a.click()}
-
-/* ============ camera technique analysis (MediaPipe Pose, on-device) ============ */
-const RD={sup:['Standing-leg knee angle at contact','°'],pos:['Trunk lean at contact','°'],bal:['Trunk sway during the movement','°'],spd:['Peak foot speed','shoulder-to-ankle lengths/s'],fol:['Foot rise after contact','shoulder-to-ankle lengths']};
-let R={run:false,rec:null,fr:[],pose:null,stream:null,on:false},lw=0;
-V.rec=a=>{const x=DR(a.id),c=C[x.c];return`<button class="back" onclick="go('drill',{id:'${x.id}'})">‹ ${esc(x.n)}</button><h1 style="font-size:1.3rem">RECORD TECHNIQUE</h1><div class="card"><b>Camera position</b><br>${c.cam}<div class="m sm" style="margin-top:6px">Perform one clean repetition of the technique in the recording. Video is processed on this device.</div></div>
-<div class="stage" id="stg"><video id="v" playsinline muted></video><canvas id="c"></canvas><div id="cd"></div></div><div class="row" style="margin:8px 0"><select id="cam" aria-label="Camera"><option value="user">Front camera</option><option value="environment">Rear camera</option></select><label style="margin:0;font-weight:400"><input type="checkbox" id="sv"> Save video on this device</label></div><div id="st" class="m" aria-live="polite">Tap Start. You get a 5 second countdown to step back.</div><button class="btn" id="go" onclick="start('${x.id}')">START RECORDING</button>`};
-function stop(){R.run=false;R.on=false;BS.on=false;try{R.rec&&R.rec.state!=='inactive'&&R.rec.stop()}catch(e){}R.rec=null;R.stream&&R.stream.getTracks().forEach(t=>t.stop());R.stream=null}
-function setAR(v){const s=$('#stg').style;s.setProperty('--ar',v.videoWidth+'/'+v.videoHeight);s.setProperty('--arn',v.videoWidth/v.videoHeight)}
-function onRes(r){if(BS.on){R.lastL=r.poseLandmarks||null;return}const v=$('#v'),c=$('#c');if(!v||!c)return;if(v.videoWidth!==lw){lw=v.videoWidth;setAR(v)}c.width=v.videoWidth;c.height=v.videoHeight;const x=c.getContext('2d'),L=r.poseLandmarks;if(!L)return;
-x.strokeStyle='#39ff14';x.lineWidth=4;[[11,12],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[11,13],[13,15],[12,14],[14,16]].forEach(([a,b])=>{x.beginPath();x.moveTo(L[a].x*c.width,L[a].y*c.height);x.lineTo(L[b].x*c.width,L[b].y*c.height);x.stroke()});
-if(R.on)R.fr.push({t:performance.now(),x:L.map(p=>p.x),y:L.map(p=>p.y),v:L.map(p=>p.visibility),ar:v.videoWidth/v.videoHeight})}
-async function start(id){const st=$('#st'),b=$('#go');if(R.run)return;R.run=true;st.textContent='Starting camera and loading the pose model…';b.disabled=true;
-try{const v=$('#v');R.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:$('#cam').value},width:640,height:480},audio:false});v.srcObject=R.stream;await v.play();setAR(v);
-if(!R.pose){R.pose=new Pose({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/'+f});R.pose.setOptions({modelComplexity:0,smoothLandmarks:true,minDetectionConfidence:.5,minTrackingConfidence:.5});R.pose.onResults(onRes)}
-(async()=>{let lastPoseAt=0;while(R.run){const now=performance.now();if(now-lastPoseAt>=66){lastPoseAt=now;try{await R.pose.send({image:v})}catch(e){}}await new Promise(r=>requestAnimationFrame(r))}})();
-for(let i=5;i>0;i--){$('#cd').textContent=i;st.textContent='Step back so your whole body is in frame…';await new Promise(r=>setTimeout(r,1000));if(!R.run)return}
-$('#cd').textContent='';R.fr=[];R.on=true;const ch=[];R.rec=new MediaRecorder(R.stream);R.rec.ondataavailable=e=>ch.push(e.data);const fin=new Promise(r=>R.rec.onstop=r);R.rec.start();
-b.disabled=false;b.textContent='STOP';b.onclick=()=>{try{R.rec.stop()}catch(e){}};
-let n=12;while(R.rec&&R.rec.state==='recording'&&n>0){st.textContent='Recording… '+n+'s (auto stop)';await new Promise(r=>setTimeout(r,1000));n--}
-if(R.rec&&R.rec.state==='recording')R.rec.stop();await fin;R.on=false;const fr=R.fr,sv=$('#sv').checked,blob=new Blob(ch,{type:ch[0]?ch[0].type:'video/webm'});stop();finishRec(id,fr,sv,blob)}
-catch(e){R.run=false;b.disabled=false;st.textContent='Could not start: '+e.message+'. Allow the camera and open the app over https or localhost.'}}
-function ang(a,b,c){const x1=a.x-b.x,y1=a.y-b.y,x2=c.x-b.x,y2=c.y-b.y,d=Math.hypot(x1,y1)*Math.hypot(x2,y2);return d?Math.acos(clamp((x1*x2+y1*y2)/d,-1,1))*180/Math.PI:0}
-const trap=(x,lo,hi,t)=>x<lo?100-clamp((lo-x)/t)*100:x>hi?100-clamp((x-hi)/t)*100:100;
-function analyse(fr,ps,cats){const N=[11,12,23,24,25,26,27,28],good=fr.filter(f=>N.every(i=>f.v[i]>.5));
-if(fr.length<30||good.length/fr.length<.7)return{ok:0,why:'I could not see your full body (shoulders to feet) clearly enough, so I will not guess a score. Move back, add light and record again.'};
-const P_=(f,i)=>({x:f.x[i]*f.ar,y:f.y[i]}),Dd=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),pl=i=>fr.slice(1).reduce((s,f,k)=>s+Dd(P_(f,i),P_(fr[k],i)),0),ka=pl(27)>=pl(28)?27:28,pa=ka===27?28:27;
-const H=mean(good.map(f=>Dd({x:(P_(f,11).x+P_(f,12).x)/2,y:(P_(f,11).y+P_(f,12).y)/2},{x:(P_(f,27).x+P_(f,28).x)/2,y:(P_(f,27).y+P_(f,28).y)/2})));
-let sp=[0];for(let i=1;i<fr.length;i++){const dt=(fr[i].t-fr[i-1].t)/1000||.033;sp.push(Dd(P_(fr[i],ka),P_(fr[i-1],ka))/dt/H)}sp=sp.map((v,i)=>mean(sp.slice(Math.max(0,i-1),i+2)));
-let p=0;sp.forEach((v,i)=>{if(v>sp[p])p=i});if(sp[p]<.8)return{ok:0,why:'I did not detect a clear movement. Perform the technique fully in view and record again.'};
-const lean=f=>Math.abs(Math.atan2(P_(f,ka-16).x-P_(f,ka-4).x,P_(f,ka-4).y-P_(f,ka-16).y))*180/Math.PI,f=fr[p];
-const ls=good.map(lean),mu=mean(ls),sd=Math.sqrt(mean(ls.map(x=>(x-mu)**2)));
-const af=fr.filter(g=>g.t>f.t&&g.t-f.t<500),up=af.length?(P_(f,ka).y-Math.min(...af.map(g=>P_(g,ka).y)))/H:0,ac=sp.slice(1).map((v,i)=>Math.abs(v-sp[i])/((fr[i+1].t-fr[i].t)/1000||.033));
-const all={sup:Math.round(ang(P_(f,pa-4),P_(f,pa-2),P_(f,pa))),pos:Math.round(lean(f)),bal:r1(sd),spd:r1(sp[p]),fol:r1(up)},rd={};cats.forEach(k=>rd[k]=all[k]);return{ok:1,rd}}
-function finishRec(id,fr,sv,blob){const x=DR(id),c=C[x.c],a=analyse(fr,c.ps,c.tk);if(!a.ok){$('#app').innerHTML=`<h1 style="font-size:1.3rem">Recording not usable</h1><div class="card bad">${esc(a.why)}</div><button class="btn" onclick="go('rec',{id:'${id}'})">RECORD AGAIN</button><button class="btn o" onclick="T=null;go('log',{id:'${id}'})">LOG WITHOUT CAMERA</button>`;return}
-const rec={id,sv,blob,rd:a.rd,coachStatus:'loading',coachResult:null,sessionId:null};T=rec;go('log',{id});requestCoachAnalysis(rec)}
-
-/* ============ ball tracking mode (football YOLO11 + Kalman on Render) ============ */
-const PW=320;window.CDN=5;
-V.ball=a=>{const x=DR(a.id),tg=x.c!=='dribbling';return`<button class="back" onclick="go('drill',{id:'${x.id}'})">‹ ${esc(x.n)}</button><h1 style="font-size:1.3rem">TRACK THE BALL</h1>
-<div class="card"><b>Setup</b><ol class="sm"><li>Keep the ball clearly visible throughout the recording. Ball colour does not matter to the football AI detector.</li><li>${x.c==='dribbling'?'Face the phone, 3 to 4 m away, whole body and ball in frame, phone resting still.':'Rest the phone still behind you facing the target, or beside the ball’s path for a side-on view.'}</li><li>Use good light and keep the ball inside the camera frame. The football model analyses the recorded clip after you stop.</li></ol></div>
-${tg?`<label for="vw">Camera position</label><select id="vw"><option value="behind">Behind me, facing the target</option><option value="side">Beside the ball's path (side-on)</option></select>`:''}
-<div class="stage" id="stg" style="margin-top:12px"><video id="v" playsinline muted></video><canvas id="c"></canvas><div id="cd"></div></div>
-<div id="st" class="m" aria-live="polite" style="margin-top:8px">Tap Start camera.</div><div id="bx"><button class="btn" id="go" onclick="bstart('${x.id}')">START CAMERA</button></div>
-<div class="m sm">Final ball positions come from the football-specific YOLO model and Kalman tracker on your Render backend. The old colour-matching tracker is no longer used for session results.</div>`};
-async function bstart(id){const x=DR(id),st=$('#st');if(R.run)return;R.run=true;st.textContent='Starting camera…';$('#go').disabled=true;
- BS={on:true,id,x,stage:x.c==='dribbling'?'ready':'target',tgt:null,tp:[],pts:[],fr:[],sampleTimes:[],rec:false,side:!!($('#vw')&&$('#vw').value==='side'),pose:x.c==='dribbling',chunks:[],mediaRecorder:null};
- try{const v=$('#v');R.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:640,height:480},audio:false});v.srcObject=R.stream;await v.play();setAR(v);
-  const oc=document.createElement('canvas');oc.width=PW;oc.height=Math.round(PW*v.videoHeight/v.videoWidth);BS.oc=oc;
-  if(BS.pose&&!R.pose){R.pose=new Pose({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/'+f});R.pose.setOptions({modelComplexity:0,smoothLandmarks:true,minDetectionConfidence:.5,minTrackingConfidence:.5});R.pose.onResults(onRes)}
-  $('#c').onclick=bTap;bui();bloop()}
- catch(e){R.run=false;BS.on=false;const g=$('#go');if(g)g.disabled=false;st.textContent='Could not start: '+e.message+'. Allow the camera and open the app over https or localhost.'}}
-function bui(){const st=$('#st'),bx=$('#bx');if(!bx)return;const g=BS.stage;
- if(g==='target'){st.textContent=BS.tp.length?'Now tap the opposite corner of the target.':'Optional: tap two opposite corners of the target zone. No ball tap or colour calibration is needed.';bx.innerHTML='<button class="btn s" onclick=\'BS.stage="ready";BS.tgt=null;BS.tp=[];bui()\'>No target: I will mark hits myself</button>'}
- else if(g==='ready'){st.textContent=BS.x.c==='dribbling'?'Camera ready. Keep your feet and ball in frame, then start.':'Camera ready. The AI will find the ball in the clip after recording.';bx.innerHTML='<button class="btn" onclick="brec()">START RECORDING</button><button class="btn s" onclick=\'BS.stage="target";BS.tgt=null;BS.tp=[];bui()\'>Set target again</button>'}
- else if(g==='rec'){bx.innerHTML='<button class="btn" onclick="bstop()">STOP AND ANALYSE</button>'}}
-function bTap(e){if(!BS.on||BS.rec||BS.stage!=='target')return;const c=$('#c'),r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*BS.oc.width,y=(e.clientY-r.top)/r.height*BS.oc.height;
- BS.tp.push([x,y]);if(BS.tp.length===2){const[p,q]=BS.tp;BS.tgt={x0:Math.min(p[0],q[0]),y0:Math.min(p[1],q[1]),x1:Math.max(p[0],q[0]),y1:Math.max(p[1],q[1])};BS.stage='ready'}bui()}
-function bFrame(t){const L=R.lastL,W=BS.oc.width,H=BS.oc.height;let ank=null,leg=0;
- if(L&&L[27]&&L[28]&&L[23]&&L[24]&&L[27].visibility>.5&&L[28].visibility>.5){ank=[[L[27].x*W,L[27].y*H],[L[28].x*W,L[28].y*H]];leg=(Math.hypot((L[23].x-L[27].x)*W,(L[23].y-L[27].y)*H)+Math.hypot((L[24].x-L[28].x)*W,(L[24].y-L[28].y)*H))/2}
- return{t,ank,leg}}
-async function bloop(){const v=$('#v'),me=BS;
- while(R.run&&me.on){try{if(me.pose){R.lastL=null;await R.pose.send({image:v})}
-   if(me.rec){const t=performance.now()-me.t0;me.sampleTimes.push(t);if(me.pose)me.fr.push(bFrame(t))}
-   bdraw()}catch(e){}
-  await new Promise(r=>setTimeout(r,80))}}
-function bdraw(){const v=$('#v'),c=$('#c');if(!c||!v||!BS.oc)return;if(c.width!==v.videoWidth)c.width=v.videoWidth;if(c.height!==v.videoHeight)c.height=v.videoHeight;const x=c.getContext('2d'),k=c.width/BS.oc.width;
- if(BS.tgt){x.strokeStyle='#ffd400';x.lineWidth=3;x.strokeRect(BS.tgt.x0*k,BS.tgt.y0*k,(BS.tgt.x1-BS.tgt.x0)*k,(BS.tgt.y1-BS.tgt.y0)*k)}
- BS.tp.forEach(p=>{x.fillStyle='#ffd400';x.beginPath();x.arc(p[0]*k,p[1]*k,5,0,7);x.fill()})}
-async function brec(){const me=BS;me.stage='rec';bui();const st=$('#st');
- for(let i=window.CDN;i>0;i--){$('#cd').textContent=i;st.textContent='Get ready…';await new Promise(r=>setTimeout(r,1000));if(!me.on)return}
- $('#cd').textContent='';me.pts=[];me.fr=[];me.sampleTimes=[];me.chunks=[];
- try{const opts=MediaRecorder.isTypeSupported('video/webm;codecs=vp8')?{mimeType:'video/webm;codecs=vp8'}:{};me.mediaRecorder=new MediaRecorder(R.stream,opts);me.mediaRecorder.ondataavailable=e=>{if(e.data&&e.data.size)me.chunks.push(e.data)};me.recorderDone=new Promise(resolve=>me.mediaRecorder.addEventListener('stop',resolve,{once:true}));me.mediaRecorder.start(250)}
- catch(e){me.rec=false;st.textContent='This browser could not record the camera clip: '+e.message;return}
- me.rec=true;me.t0=performance.now();
- while(me.on&&me.rec){const sec=Math.round((performance.now()-me.t0)/1000);st.textContent='Recording '+sec+'s · football AI analysis runs after Stop';if(sec>=60){bstop();break}await new Promise(r=>setTimeout(r,500))}}
-async function bstop(){if(!BS.on||!BS.rec)return;const me=BS;me.rec=false;
- if(me.mediaRecorder&&me.mediaRecorder.state!=='inactive'){me.mediaRecorder.stop();await me.recorderDone}
- const mime=me.mediaRecorder?.mimeType||'video/webm',blob=new Blob(me.chunks,{type:mime});stop();
- if(!blob.size){$('#app').innerHTML='<h1 style="font-size:1.3rem">Recording failed</h1><div class="card bad">The camera clip was empty. Please record again.</div><button class="btn" onclick="go(\'ball\',{id:\''+me.id+'\'})">TRY AGAIN</button>';return}
- await bfinish(me,blob)}
-async function bfinish(b0,blob){const x=b0.x,st=$('#st'),fail=m=>{$('#app').innerHTML='<h1 style="font-size:1.3rem">Ball AI could not finish</h1><div class="card bad">'+esc(m)+'</div><button class="btn" onclick="go(\'ball\',{id:\''+x.id+'\'})">TRY AGAIN</button><button class="btn o" onclick="B=null;go(\'log\',{id:\''+x.id+'\'})">LOG WITHOUT BALL TRACKING</button>'};
- const base=beBase();if(!base)return fail('Connect the Render backend URL in Training → Ball Engine Lab, then record again.');
- st.textContent='Uploading clip to the football YOLO model…';const fd=new FormData(),ext=blob.type.includes('mp4')?'mp4':'webm';fd.append('video',blob,'footiq-ball-session.'+ext);
- const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),180000);
- try{const response=await fetch(base+'/api/track?confidence=0.14&include_video=false',{method:'POST',body:fd,signal:controller.signal});let data={};try{data=await response.json()}catch(e){}if(!response.ok)throw new Error(data.detail||'Ball AI request failed ('+response.status+').');
-  const groups=new Map();(data.frame_points||[]).forEach(p=>{if(!groups.has(p.track_id))groups.set(p.track_id,[]);groups.get(p.track_id).push(p)});
-  const tracks=[...groups.entries()].sort((a,b)=>b[1].length-a[1].length),raw=tracks.length?tracks[0][1].sort((a,b)=>a.frame-b.frame):[];
-  if(!raw.length)return fail('The football model did not detect the ball in this clip. Keep the ball visible, use brighter lighting, move the camera closer, and try again.');
-  const sx=data.width/BS.oc.width,sy=data.height/BS.oc.height,scale=(sx+sy)/2,maxGap=Math.max(140,2000/Number(data.fps||25));
-  let k=0;const aligned=b0.sampleTimes.map(t=>{while(k<raw.length-1&&raw[k].frame/data.fps*1000<t)k++;const a=raw[k],p=k>0?raw[k-1]:null,near=p&&Math.abs(p.frame/data.fps*1000-t)<Math.abs(a.frame/data.fps*1000-t)?p:a,delta=Math.abs(near.frame/data.fps*1000-t);if(delta>maxGap)return null;const bb=near.bbox||[0,0,4,4],radius=Math.max(2,((bb[2]-bb[0])+(bb[3]-bb[1]))/4);return{x:near.x*sx,y:near.y*sy,r:radius*scale}});
-  b0.pts=b0.sampleTimes.map((t,i)=>{const p=aligned[i];return p?{t,f:1,x:p.x,y:p.y,r:p.r}:{t,f:0}});
-  const found=Ball.quality(b0.pts),detections=raw.length;
-  if(found<.25)return fail('The model found the ball in only '+Math.round(found*100)+'% of camera samples. Keep the ball larger in frame, avoid fast camera movement, and record again.');
-  if(x.c==='dribbling'){const frames=b0.sampleTimes.map((t,i)=>{const f=b0.fr[i]||{},p=aligned[i];return{ball:p?{x:p.x,y:p.y,r:p.r}:null,ank:f.ank?f.ank.map(q=>[q[0]*sx,q[1]*sy]):null,leg:(f.leg||0)*scale}}),cc=Ball.closeControl(frames);if(!cc)return fail('The AI found the ball, but it could not match enough ball detections with your feet. Keep your full body and ball visible together.');B={id:x.id,kind:'close',cc,found,detections,trackingSource:'Football YOLO11 + Kalman'};go('rev');return}
-  const target=b0.tgt?{x0:b0.tgt.x0*sx,y0:b0.tgt.y0*sy,x1:b0.tgt.x1*sx,y1:b0.tgt.y1*sy}:null,at=Ball.segment(b0.pts,{});
-  if(!at.length)return fail('The model detected the ball in '+Math.round(found*100)+'% of samples, but could not isolate a clear kick. Keep the ball still briefly before each attempt and keep its full flight in frame.');
-  const o={target,side:b0.side};B={id:x.id,kind:'att',side:b0.side,tgt:!!target,corr:0,rem:0,found,detections,trackingSource:'Football YOLO11 + Kalman',att:at.map(a=>{const m=Ball.measure(a,o);return Object.assign(m,{hit:target?!!m.hit:false,auto:target?!!m.hit:null,manual:false})})};go('rev')
- }catch(e){fail(e.name==='AbortError'?'Ball AI analysis took too long. Try a shorter clip or retry when the backend is ready.':e.message||'Could not reach the football tracking backend.')}
- finally{clearTimeout(timeout)}}
-V.rev=()=>{if(!B)return V.home();const x=DR(B.id);
- if(B.kind==='close')return`<h1 style="font-size:1.3rem">CLOSE CONTROL</h1><div class="sub">${esc(x.n)}</div><div class="card"><div class="big2">${B.cc.score}<span class="m" style="font-size:1rem">/10</span></div><div>The AI-tracked ball stayed within 0.8 leg-lengths of your feet in <b>${Math.round(B.cc.within*100)}%</b> of ${B.cc.n} tracked frames.</div><div class="m sm">Median distance ${B.cc.median.toFixed(2)} leg-lengths. Football YOLO11 + Kalman tracking · ${B.detections} actual detections · ${Math.round(B.found*100)}% camera-sample coverage. The 0.8 limit is a reference value and is not calibrated yet.</div></div><button class="btn" onclick="go('log',{id:'${x.id}'})">CONTINUE</button><button class="btn o" onclick="go('ball',{id:'${x.id}'})">RECORD AGAIN</button>`;
- return`<h1 style="font-size:1.3rem">REVIEW ATTEMPTS</h1><div class="sub">${esc(x.n)}</div><div class="card"><b>${B.att.length} attempts found, ${B.att.filter(q=>q.hit).length} successful</b><div class="m sm">${B.tgt?'Hit or miss is estimated from the last actual YOLO ball detection compared with your target box.':'No target was set, so mark each attempt yourself.'} Review each attempt and correct any detection mistakes.</div></div>
-${B.att.map((q,i)=>`<div class="card row sp"><span><b>#${i+1}</b> ${q.manual?'(added by you)':''}<div class="m sm">${[B.side&&q.peakMs!=null?q.peakMs+' m/s (min. lateral)':'',B.side&&q.distM!=null?q.distM+' m travelled':'',B.tgt&&!q.manual?(q.hit?'inside target':q.outsideCm+' cm outside target'):''].filter(Boolean).join(' · ')||'no measurement'}</div></span><span class="row"><button class="btn s" onclick="bflip(${i})" aria-label="Attempt ${i+1} is ${q.hit?'a success':'a miss'}. Tap to change.">${q.hit?'✓ Success':'✗ Miss'}</button><button class="btn s" onclick="brem(${i})" aria-label="Remove attempt ${i+1}">Remove</button></span></div>`).join('')}
-<button class="btn s" onclick="badd()">+ Add an attempt that was not detected (miss)</button><button class="btn" style="margin-top:12px" onclick="bcont()">CONTINUE</button><button class="btn o" onclick="go('ball',{id:'${x.id}'})">RECORD AGAIN</button>`};
-function bflip(i){B.att[i].hit=!B.att[i].hit;go('rev')}
-function brem(i){B.att.splice(i,1);B.rem++;go('rev')}
-function badd(){B.att.push({manual:true,hit:false,auto:null,peakMs:null});go('rev')}
-function bcont(){if(!B.att.length){alert('Add at least one attempt, or record again.');return}B.corr=B.att.filter(q=>q.manual||(q.auto!=null&&q.hit!==q.auto)).length+B.rem;go('log',{id:B.id})}
-
-
-/* ---- YOLO11 + Kalman real-video test screen (separate Python service) ---- */
-V.balltest=()=>`<button class="back" onclick="go('train')">‹ Training</button><h1 style="font-size:1.3rem">BALL ENGINE LAB</h1><div class="sub">REAL VIDEO TEST · YOLO11 + KALMAN TRACKING</div>
-<div class="card"><b>Inference server URL</b><input id="be-url" type="text" placeholder="https://your-render-service.onrender.com" value="${esc(beBase())}" onchange="setBeBase(this.value)" onblur="setBeBase(this.value)"/><div class="m sm">This Render deployment hosts both the app and its football analysis API. Leave the default URL in place unless you have deliberately configured another backend.</div><button class="btn s" onclick="beHealth()">CHECK ENGINE STATUS</button><div id="be-health" class="m sm" aria-live="polite">Not checked yet.</div></div>
-<div class="card"><b>Upload a real football video</b><input id="be-file" type="file" accept="video/mp4,video/quicktime,video/x-msvideo,video/webm,.mkv"/><label for="be-conf">Detection confidence threshold: <span id="be-conf-v">0.18</span></label><input id="be-conf" type="range" min="0.05" max="0.8" step="0.01" value="0.18" oninput="$('#be-conf-v').textContent=this.value"/><button class="btn" id="be-run" onclick="beRun()">ANALYSE VIDEO</button><div id="be-status" class="m sm" aria-live="polite">No video analysed yet. Use footage you have permission to upload.</div></div>
-<div id="be-results"></div>
-<div class="card m sm"><b style="color:#fff">How to read the overlay</b><p><span class="ok">Green box + confidence</span>: an actual football YOLO detection associated to a Kalman track.</p><p style="color:#ffbf47">Amber cross: short-lived Kalman prediction during a missed detection. It is not an actual detection and is not added to the trajectory trail.</p><p>Green trail: actual detected ball centres only. No position is invented to fill gaps.</p></div>
-<div class="card m sm"><b style="color:#fff">Validation status</b><br>This screen is a real-video test harness. A successful upload proves the pipeline ran, not that the detector is accurate. FOOTIQ must be evaluated on held-out football footage before its readings affect player scores.</div>`;
-window.FOOTIQ_BALL_API=window.FOOTIQ_BALL_API||(location.hostname.endsWith('.onrender.com')?location.origin:'https://footiqhoya-2-3.onrender.com');
-function setBeBase(value){const v=(value||'').trim().replace(/\/$/,'');window.FOOTIQ_BALL_API=v;try{if(v)localStorage.setItem('FOOTIQ_BALL_API',v);else localStorage.removeItem('FOOTIQ_BALL_API')}catch(e){}return v}
-function beBase(){let saved='';try{saved=localStorage.getItem('FOOTIQ_BALL_API')||''}catch(e){}return ($('#be-url')?.value||window.FOOTIQ_BALL_API||saved||'').trim().replace(/\/$/,'')}
-async function beHealth(){const out=$('#be-health'),base=beBase();if(!base){out.textContent='Enter the backend URL first.';return}out.textContent='Checking…';try{const r=await fetch(base+'/health');const j=await r.json();out.textContent=j.status==='ready'?'Engine online · football model checkpoint detected.':`Backend online, but model is not ready (${j.status}). Add a fine-tuned football YOLO11 checkpoint.`;out.className=j.status==='ready'?'ok sm':'bad sm'}catch(e){out.textContent='Could not reach engine: '+e.message;out.className='bad sm'}}
-function beUpload(file,url,onProgress){
-  return new Promise((resolve,reject)=>{
-    const xhr=new XMLHttpRequest();
-    xhr.open('POST',url,true);
-    xhr.timeout=180000;
-    xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(Math.round(e.loaded/e.total*100));};
-    xhr.onload=()=>{
-      let data={};try{data=JSON.parse(xhr.responseText||'{}')}catch(e){}
-      if(xhr.status>=200&&xhr.status<300)resolve(data);
-      else reject(new Error(data.detail||('Server returned HTTP '+xhr.status+(xhr.responseText?' · '+xhr.responseText.slice(0,180):''))));
-    };
-    xhr.onerror=()=>reject(new Error('Network error: the browser could not complete the connection to Render. Check the backend URL and connection.'));
-    xhr.ontimeout=()=>reject(new Error('Timed out after 3 minutes. Render may be waking up or the analysis may be taking too long.'));
-    xhr.onabort=()=>reject(new Error('Upload was cancelled.'));
-    const fd=new FormData();fd.append('video',file,file.name||'footiq-test.webm');
-    xhr.send(fd);
-  });
-}
-async function beRun(){
-  const f=$('#be-file')?.files?.[0],base=beBase(),st=$('#be-status'),btn=$('#be-run'),res=$('#be-results');
-  if(!base){st.textContent='Enter the backend URL first.';return}
-  if(!/^https:\/\//i.test(base)){st.textContent='Backend URL must start with https://';st.className='bad sm';return}
-  if(!f){st.textContent='Choose a football video first.';return}
-  if(f.size>200*1024*1024){st.textContent='This test build accepts videos up to 200 MB.';return}
-  btn.disabled=true;res.innerHTML='';st.className='m sm';
-  st.textContent='Preparing upload…';
-  try{
-    const conf=$('#be-conf').value;
-    const j=await beUpload(f,base+'/api/track?confidence='+encodeURIComponent(conf)+'&include_video=false',pct=>{
-      st.textContent=pct>=100?'Upload sent. Waiting for Render to process the video…':'Uploading video to Render… '+pct+'%';
-    });
-    st.textContent='Upload complete. YOLO is analysing '+(j.frames_processed??'')+' video frames…';
-    const actual=j.detection_count??(j.tracks||[]).reduce((n,t)=>n+t.detections.length,0),pred=j.predicted_points||0;
-    st.textContent='Finished: '+j.frames_processed+' frames processed at '+Number(j.fps).toFixed(1)+' FPS. Actual detections: '+actual+'. Predicted points: '+pred+'.';
-    st.className='ok sm';
-    res.innerHTML='<div class="card"><b>YOLO analysis results</b><div class="grid"><div><div class="m sm">Frames processed</div><b>'+j.frames_processed+'</b></div><div><div class="m sm">YOLO detection frames</div><b>'+j.detection_frames+'</b></div><div><div class="m sm">Actual detections</div><b>'+actual+'</b></div><div><div class="m sm">Predicted points</div><b>'+pred+'</b></div><div><div class="m sm">Tracks</div><b>'+(j.tracks||[]).length+'</b></div><div><div class="m sm">Video duration</div><b>'+Number(j.video_duration_seconds||0).toFixed(1)+' sec</b></div></div><p class="m sm">This fast test skips annotated-video rendering. Actual detections are separate from Kalman predictions.</p></div>'+(j.tracks||[]).map(t=>'<div class="card"><b>Track '+t.track_id+'</b><div class="m sm">'+t.detections.length+' observed detections</div><div class="m sm">Mean Kalman speed: '+Number(t.mean_kalman_speed_px_s||0).toFixed(1)+' px/s</div></div>').join('');
-  }catch(e){st.textContent='Analysis failed: '+(e.message||'Unknown error');st.className='bad sm';}
-  finally{btn.disabled=false;}
-}
-go('home');if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const API=(location.hostname.endsWith('.onrender.com')?location.origin:'https://footiqhoya-2-3.onrender.com');
+const $=id=>document.getElementById(id);let selected=null,previewUrl=null;
+const status=(msg,kind='')=>{$('status').textContent=msg;$('status').className='status '+kind};
+$('file').addEventListener('change',()=>{selected=$('file').files[0]||null;$('analyse').disabled=!selected;if(previewUrl)URL.revokeObjectURL(previewUrl);if(selected){previewUrl=URL.createObjectURL(selected);$('preview').src=previewUrl;$('preview').style.display='block';status(selected.name+' · '+(selected.size/1048576).toFixed(1)+' MB selected.')}else{$('preview').style.display='none';status('Choose a video to begin.')}});
+$('clear').onclick=()=>{selected=null;$('file').value='';$('analyse').disabled=true;$('preview').removeAttribute('src');$('preview').style.display='none';$('results').style.display='none';status('Choose a video to begin.')};
+function drawPath(points){if(!points.length){$('path').innerHTML='<div class="muted small" style="padding:15px">No track points available.</div>';return}const xs=points.map(p=>p.x),ys=points.map(p=>p.y),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys),w=600,h=140,pad=14,dx=maxX-minX||1,dy=maxY-minY||1;const coords=points.map(p=>[pad+(p.x-minX)/dx*(w-2*pad),pad+(p.y-minY)/dy*(h-2*pad)]);const path=coords.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');$('path').innerHTML='<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"><path d="'+path+'" fill="none" stroke="#b8e36b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+coords.map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3" fill="#f3f5f1"/>').join('')+'</svg>'}
+$('analyse').onclick=async()=>{if(!selected)return;if(selected.size>200*1024*1024){status('This prototype accepts videos up to 200 MB.','bad');return}const btn=$('analyse');btn.disabled=true;$('results').style.display='none';status('Uploading video to the football detection service…');const fd=new FormData();fd.append('video',selected,selected.name);try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),55000);const response=await fetch(API+'/api/track?confidence=0.14&include_video=false',{method:'POST',body:fd,signal:controller.signal});clearTimeout(timer);let data={};try{data=await response.json()}catch(e){}if(!response.ok)throw new Error(data.detail||'Analysis server returned '+response.status);const groups=new Map();(data.frame_points||[]).forEach(p=>{if(!groups.has(p.track_id))groups.set(p.track_id,[]);groups.get(p.track_id).push(p)});const tracks=[...groups.values()].sort((a,b)=>b.length-a.length);const pts=(tracks[0]||[]).sort((a,b)=>a.frame-b.frame);const actual=data.detection_count??(data.tracks||[]).reduce((n,t)=>n+(t.detections||[]).length,0);const cov=data.detection_frames&&data.frames_processed?data.detection_frames/data.frames_processed:0;let pathPx=0,chord=0,meanPx=0;if(pts.length>1){for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);pathPx+=d;meanPx+=d/Math.max(1,(pts[i].frame-pts[i-1].frame)/Math.max(.1,Number(data.fps)||25))}chord=Math.hypot(pts.at(-1).x-pts[0].x,pts.at(-1).y-pts[0].y);meanPx/=pts.length-1}const deviation=pathPx?Math.max(0,Math.min(1,1-chord/pathPx)):null;$('detections').textContent=actual;$('frames').textContent=data.frames_processed??'—';$('coveragePct').textContent=cov?(cov*100).toFixed(0)+'%':'—';$('pxSpeed').textContent=pts.length>1?meanPx.toFixed(1)+' px/s':'—';$('pathLength').textContent=pts.length>1?pathPx.toFixed(1)+' px':'—';$('chord').textContent=pts.length>1?chord.toFixed(1)+' px':'—';$('deviation').textContent=deviation===null?'—':deviation.toFixed(3);$('coverage').textContent=cov>=.65?'Usable detections':cov>=.3?'Limited detections':'Low coverage';drawPath(pts);$('results').style.display='block';status('Analysis finished. Results below are image-space observations, not calibrated physical measurements.','good');$('results').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){status(e.name==='AbortError'?'The analysis exceeded the 55-second request limit. Try a shorter clip.':e.message||'Could not reach the analysis server.','bad')}finally{btn.disabled=false}};
 </script></body></html>
