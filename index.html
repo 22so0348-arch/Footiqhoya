@@ -320,7 +320,7 @@ V.balltest=()=>`<button class="back" onclick="go('train')">‹ Training</button>
 <div class="card m sm"><b style="color:#fff">Validation status</b><br>This screen is a real-video test harness. A successful upload proves the pipeline ran, not that the detector is accurate. FOOTIQ must be evaluated on held-out football footage before its readings affect player scores.</div>`;
 window.FOOTIQ_BALL_API=window.FOOTIQ_BALL_API||(location.hostname.endsWith('.onrender.com')?location.origin:'https://footiqhoya-2-3.onrender.com');
 function setBeBase(value){const v=(value||'').trim().replace(/\/$/,'');window.FOOTIQ_BALL_API=v;try{if(v)localStorage.setItem('FOOTIQ_BALL_API',v);else localStorage.removeItem('FOOTIQ_BALL_API')}catch(e){}return v}
-function beBase(){let saved='';try{saved=localStorage.getItem('FOOTIQ_BALL_API')||''}catch(e){}return ($('#be-url')?.value||window.FOOTIQ_BALL_API||saved||'').trim().replace(/\/$/,'')}
+function beBase(){let saved='';try{saved=localStorage.getItem('FOOTIQ_BALL_API')||''}catch(e){}return ($('#be-url')?.value||window.FOOTIQ_BALL_API||saved||'https://footiqhoya-2-3.onrender.com').trim().replace(/\/$/,'')}
 async function beHealth(){const out=$('#be-health'),base=beBase();if(!base){out.textContent='Enter the backend URL first.';return}out.textContent='Checking…';try{const r=await fetch(base+'/health');const j=await r.json();out.textContent=j.status==='ready'?'Engine online · football model checkpoint detected.':`Backend online, but model is not ready (${j.status}). Add a fine-tuned football YOLO11 checkpoint.`;out.className=j.status==='ready'?'ok sm':'bad sm'}catch(e){out.textContent='Could not reach engine: '+e.message;out.className='bad sm'}}
 function beUpload(file,url,onProgress){
   return new Promise((resolve,reject)=>{
